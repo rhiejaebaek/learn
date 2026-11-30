@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>커밋 그래프 놀이터</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#dedbd2;
+  --accent:#2f6fde; --head:#d9480f; --ok:#2b8a3e; --warn:#b7791f; --ghost:#b9b6ad;
+  --lane0:#2f6fde; --lane1:#c2255c; --lane2:#2b8a3e; --lane3:#9c36b5; --lane4:#e8590c; --lane5:#0c8599;
+  --code:#f0eee8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16171a; --panel:#1f2024; --ink:#ecebe7; --muted:#9a9890; --line:#34353a;
+    --accent:#6ea0ff; --head:#ff8a4c; --ok:#5ad17a; --warn:#f0b84a; --ghost:#55565c;
+    --lane0:#6ea0ff; --lane1:#f06595; --lane2:#5ad17a; --lane3:#cc5de8; --lane4:#ff922b; --lane5:#3bc9db;
+    --code:#2a2b30;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --panel:#1f2024; --ink:#ecebe7; --muted:#9a9890; --line:#34353a;
+  --accent:#6ea0ff; --head:#ff8a4c; --ok:#5ad17a; --warn:#f0b84a; --ghost:#55565c;
+  --lane0:#6ea0ff; --lane1:#f06595; --lane2:#5ad17a; --lane3:#cc5de8; --lane4:#ff922b; --lane5:#3bc9db;
+  --code:#2a2b30;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}
+header{padding:20px 16px 8px;max-width:1200px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:15px;margin:0 0 8px}
+#graphWrap{overflow:auto;min-height:260px;max-height:62vh;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+svg text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:14px ui-monospace,Menlo,monospace}
+button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;font-size:13px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:hover{filter:brightness(.97)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:4px 8px}
+#log{max-height:340px;overflow:auto;display:flex;flex-direction:column-reverse;gap:8px}
+.entry{border-left:3px solid var(--accent);padding:6px 10px;background:var(--bg);border-radius:0 8px 8px 0}
+.entry.err{border-color:var(--head)}
+.entry .cmd{font-family:ui-monospace,Menlo,monospace;font-weight:600}
+.entry .pred{color:var(--warn);font-size:13px}
+.entry .out{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+.entry p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
+.mission{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mission:last-child{border:none}
+.mission .box{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
+.mission.done .box{background:var(--ok);border-color:var(--ok)}
+.mission.done .t{color:var(--muted);text-decoration:line-through}
+.mission .h{color:var(--muted);font-size:12px}
+dl{margin:0;font-size:14px}
+dt{font-weight:700;margin-top:8px}
+dd{margin:0;color:var(--muted)}
+.status{font-size:13px;color:var(--muted);margin:6px 0 0}
+.status b{color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:16px}
+.left{display:flex;flex-direction:column;gap:16px;min-width:0}
+label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.legend{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>커밋 그래프 놀이터</h1>
+  <p>git 명령을 입력하면 커밋 그래프와 HEAD·브랜치 포인터가 어떻게 움직이는지 바로 보여 줍니다. 실행 전에 예측을 적어 두면, 결과와 나란히 기록돼요.</p>
+</header>
+<main>
+  <div class="left">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">커밋 그래프</h2>
+        <div class="row">
+          <label class="tog"><input type="checkbox" id="showGhost" checked> 버려진 커밋도 보기</label>
+          <button id="undo">되돌리기</button>
+          <button id="resetAll">처음부터</button>
+        </div>
+      </div>
+      <p class="status" id="status"></p>
+      <div id="graphWrap" style="margin-top:8px"><svg id="graph"></svg></div>
+      <p class="legend">● 동그라미 = 커밋(저장 시점 하나) · 색 상자 = 브랜치(커밋을 가리키는 이름표) · 주황 <b>HEAD</b> = "지금 내가 서 있는 곳" · 흐린 점선 커밋 = 어떤 이름표도 가리키지 않아 길을 잃은 커밋. 커밋을 누르면 해시가 입력창에 들어가요.</p>
+    </section>
+
+    <section class="card">
+      <h2>명령 입력</h2>
+      <div class="row">
+        <input type="text" id="pred" placeholder="(선택) 실행하면 어떻게 될까? 예측을 먼저 적어 보세요">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="cmd" placeholder='예: git commit -m "로그인 추가"' autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="primary" id="run">실행</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">무슨 일이 일어났나</h2>
+        <button id="copyLog">기록 복사</button>
+      </div>
+      <div id="log" style="margin-top:8px"></div>
+    </section>
+  </div>
+
+  <div class="side">
+    <section class="card">
+      <h2>미션</h2>
+      <div id="missions"></div>
+    </section>
+    <section class="card">
+      <h2>용어 풀이</h2>
+      <dl>
+        <dt>커밋 (commit)</dt><dd>프로젝트 전체를 그 순간 그대로 찍어 둔 사진 한 장. 자기 바로 앞 사진(부모)을 기억해서 줄줄이 이어집니다.</dd>
+        <dt>해시 (hash)</dt><dd>커밋마다 붙는 고유 번호. 진짜 git은 40자리지만 앞 몇 자리만 써도 됩니다.</dd>
+        <dt>브랜치 (branch)</dt><dd>"가지"라는 뜻이지만 실체는 <b>커밋 하나를 가리키는 이름표</b>일 뿐. 커밋하면 이름표가 새 커밋으로 한 칸 따라 움직여요.</dd>
+        <dt>HEAD</dt><dd>"지금 내가 서 있는 곳". 보통은 브랜치 이름표를 가리키고, 그 브랜치가 커밋을 가리킵니다.</dd>
+        <dt>분리된 HEAD (detached HEAD)</dt><dd>HEAD가 이름표 대신 커밋을 직접 가리키는 상태. 이때 만든 커밋은 이름표가 없어서 나중에 잃어버리기 쉬워요.</dd>
+        <dt>머지 (merge)</dt><dd>두 갈래를 합치는 것. 부모가 둘인 "합치기 커밋"이 생기거나, 한쪽이 그냥 앞으로 따라가기만 할 수도(fast-forward, 빨리 감기) 있어요.</dd>
+        <dt>리베이스 (rebase)</dt><dd>내 커밋들을 다른 곳 위에 <b>복사해서 다시 쌓는</b> 것. 원본은 그대로 남고 새 해시의 복사본이 생깁니다.</dd>
+        <dt>리셋 (reset)</dt><dd>지금 브랜치 이름표를 다른 커밋으로 옮겨 붙이는 것. 커밋 자체를 지우는 건 아니에요.</dd>
+        <dt>HEAD~1, HEAD^</dt><dd>"HEAD의 한 칸 앞(부모)". <code>HEAD~2</code>는 두 칸 앞.</dd>
+      </dl>
+    </section>
+    <section class="card">
+      <h2>이 놀이터가 일부러 뺀 것</h2>
+      <p style="margin:0;font-size:14px;color:var(--muted)">실제 파일 내용, 스테이징(<code>git add</code>로 "다음 사진에 넣을 것" 고르기), 원격 저장소(<code>push</code>/<code>pull</code>), 충돌(conflict)은 없어요. 여기선 오직 <b>그래프와 포인터</b>만 봅니다. 그래서 <code>reset --soft/--hard</code>의 차이는 설명으로만 알려 줘요.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  // ---------- 상태 ----------
+  let S, history = [], logEntries = [];
+  const used = new Set();
+
+  function rnd(){ let h; do { h = Math.floor(Math.random()*0xfffffff).toString(16).padStart(7,'0'); } while (S && S.commits[h]); return h; }
+
+  function fresh(){
+    S = { commits:{}, branches:{}, head:{type:'branch', name:'main'}, order:0, laneTip:[] };
+    const id = rnd();
+    S.commits[id] = {id, parents:[], msg:'첫 커밋', lane:0, order:S.order++};
+    S.laneTip[0] = id;
+    S.branches.main = id;
+  }
+
+  function headCommit(){ return S.head.type==='branch' ? S.branches[S.head.name] : S.head.id; }
+
+  function newCommit(parents, msg, copyOf){
+    const id = rnd();
+    let lane;
+    const p = parents[0];
+    if (p !== undefined && S.laneTip[S.commits[p].lane] === p) lane = S.commits[p].lane;
+    else lane = S.laneTip.length;
+    S.commits[id] = {id, parents, msg, lane, order:S.order++, copyOf};
+    S.laneTip[lane] = id;
+    return id;
+  }
+
+  function ancestors(id){
+    const seen = new Set(), st=[id];
+    while (st.length){ const c = st.pop(); if (c==null || seen.has(c)) continue; seen.add(c); st.push(...S.commits[c].parents); }
+    return seen;
+  }
+  const isAnc = (a,b) => ancestors(b).has(a); // a가 b의 조상(또는 같음)인가
+
+  function reachableAll(){
+    const all = new Set();
+    for (const b in S.branches) ancestors(S.branches[b]).forEach(x=>all.add(x));
+    ancestors(headCommit()).forEach(x=>all.add(x));
+    return all;
+  }
+
+  function resolve(ref){
+    const m = ref.match(/^(.+?)((?:[~^]\d*)*)$/);
+    if (!m) return null;
+    let base = m[1], rest = m[2], id;
+    if (base === 'HEAD' || base === '@') id = headCommit();
+    else if (S.branches[base] !== undefined) id = S.branches[base];
+    else {
+      const hits = Object.keys(S.commits).filter(h => h.startsWith(base.toLowerCase()));
+      if (base.length >= 3 && hits.length === 1) id = hits[0]; else return null;
+    }
+    const ops = rest.match(/[~^]\d*/g) || [];
+    for (const op of ops){
+      const n = op.length>1 ? parseInt(op.slice(1)) : 1;
+      if (op[0]==='~'){ for (let i=0;i<n;i++){ id = S.commits[id].parents[0]; if (id===undefined) return null; } }
+      else { id = S.commits[id].parents[n-1]; if (id===undefined) return null; }
+    }
+    return id;
+  }
+
+  const short = id => id.slice(0,7);
+  const where = () => S.head.type==='branch' ? `<code>${S.head.name}</code> 브랜치` : `커밋 <code>${short(S.head.id)}</code> (분리된 HEAD)`;
+
+  // ---------- 명령 처리 ----------
+  function tokenize(s){
+    const out=[]; const re=/"([^"]*)"|'([^']*)'|(\S+)/g; let m;
+    while ((m=re.exec(s))) out.push(m[1]??m[2]??m[3]);
+    return out;
+  }
+
+  class GitErr extends Error {}
+  const fail = msg => { throw new GitErr(msg); };
+
+  function moveHeadForward(id){
+    if (S.head.type==='branch') S.branches[S.head.name]=id; else S.head.id=id;
+  }
+
+  const cmds = {
+    commit(args){
+      let msg = '커밋 ' + (S.order);
+      const mi = args.indexOf('-m'); if (mi>=0 && args[mi+1]) msg = args[mi+1];
+      const parent = headCommit();
+      const id = newCommit([parent], msg);
+      moveHeadForward(id);
+      if (S.head.type==='branch')
+        return `새 커밋 <code>${short(id)}</code>이 생겼고, 부모는 직전 커밋 <code>${short(parent)}</code>예요. HEAD가 <code>${S.head.name}</code>을 가리키고 있었기 때문에 <b><code>${S.head.name}</code> 이름표가 새 커밋으로 한 칸 따라왔습니다.</b> 다른 브랜치 이름표는 그대로예요.`;
+      return `새 커밋 <code>${short(id)}</code>이 생겼어요. 그런데 지금은 <b>분리된 HEAD</b>라서 따라온 브랜치 이름표가 없어요. HEAD만 새 커밋으로 옮겨졌습니다. 여기서 다른 곳으로 이동하면 이 커밋은 이름표 없이 길을 잃어요. 지키고 싶으면 <code>git branch 이름</code>으로 이름표를 붙이세요.`;
+    },
+    branch(args){
+      if (!args.length){
+        return {out: Object.keys(S.branches).map(b => (S.head.type==='branch'&&S.head.name===b?'* ':'  ')+b).join('\n'), html:'지금 있는 브랜치 목록이에요. <code>*</code> 표시가 HEAD가 가리키는 브랜치입니다.'};
+      }
+      if (args[0]==='-d' || args[0]==='-D'){
+        const n = args[1]; if (!n) fail('지울 브랜치 이름을 적어 주세요.');
+        if (S.branches[n]===undefined) fail(`'${n}'이라는 브랜치가 없어요.`);
+        if (S.head.type==='branch' && S.head.name===n) fail(`지금 서 있는 브랜치('${n}')는 지울 수 없어요. 먼저 다른 브랜치로 이동하세요.`);
+        const tip = S.branches[n];
+        const others = new Set(); for (const b in S.branches) if (b!==n) ancestors(S.branches[b]).forEach(x=>others.add(x)); ancestors(headCommit()).forEach(x=>others.add(x));
+        if (args[0]==='-d' && !others.has(tip)) fail(`'${n}'의 커밋이 아직 어디에도 합쳐지지 않았어요. 지우면 그 커밋들이 길을 잃습니다. 정말 지우려면 -D (대문자)를 쓰세요.`);
+        delete S.branches[n];
+        return `<code>${n}</code> 이름표를 떼어냈어요. <b>커밋은 하나도 지워지지 않았습니다.</b> 이름표만 사라졌을 뿐이에요.` + (others.has(tip)?'':' 다만 이제 그 커밋들을 가리키는 이름표가 없어서 흐리게 보여요.');
+      }
+      const name = args[0]; const at = args[1] ? resolve(args[1]) : headCommit();
+      if (!/^[\w\-\/.]+$/.test(name)) fail('브랜치 이름에는 영문, 숫자, - _ / . 만 쓸 수 있어요.');
+      if (S.branches[name]!==undefined) fail(`'${name}' 브랜치는 이미 있어요.`);
+      if (!at) fail(`'${args[1]}'이 어떤 커밋인지 모르겠어요.`);
+      S.branches[name]=at;
+      return `새 이름표 <code>${name}</code>을 커밋 <code>${short(at)}</code>에 붙였어요. <b>새 커밋은 생기지 않았고, HEAD도 그대로 ${where()}에 있어요.</b> 브랜치를 만드는 것과 그 브랜치로 이동하는 건 별개입니다.`;
+    },
+    checkout(args){
+      if (args[0]==='-b'){ return cmds.branch([args[1], args[2]].filter(Boolean)) + '<br>' + cmds.switch([args[1]]); }
+      const t = args[0]; if (!t) fail('어디로 이동할지 적어 주세요.');
+      if (S.branches[t]!==undefined) return cmds.switch([t]);
+      const id = resolve(t); if (!id) fail(`'${t}'이라는 브랜치나 커밋을 찾을 수 없어요.`);
+      const before = headCommit();
+      S.head = {type:'detached', id};
+      return `HEAD가 이름표가 아닌 <b>커밋 <code>${short(id)}</code>을 직접</b> 가리키게 됐어요. 이걸 <b>분리된 HEAD</b>(detached HEAD)라고 불러요. 구경하기엔 좋지만, 여기서 커밋하면 어느 브랜치도 따라오지 않아요.` + (id===before?' (그래프 위치는 같지만 이름표에서 떨어져 나온 거예요.)':'');
+    },
+    switch(args){
+      if (args[0]==='-c'){ return cmds.branch([args[1], args[2]].filter(Boolean)) + '<br>' + cmds.switch([args[1]]); }
+      if (args[0]==='--detach') return cmds.checkout([args[1]||'HEAD']);
+      const t = args[0]; if (!t) fail('이동할 브랜치 이름을 적어 주세요.');
+      if (S.branches[t]===undefined) fail(`'${t}' 브랜치가 없어요. 새로 만들면서 이동하려면 git switch -c ${t}`);
+      const wasDetached = S.head.type==='detached';
+      const lost = wasDetached && !ancestors(S.branches[t]).has(S.head.id) && !Object.values(S.branches).some(b=>ancestors(b).has(S.head.id));
+      S.head = {type:'branch', name:t};
+      return `HEAD가 이제 <code>${t}</code> 이름표를 가리켜요. 커밋도 이름표도 하나도 움직이지 않았고 <b>"내가 서 있는 곳"만 바뀌었습니다.</b> 진짜 git이라면 이때 폴더 안의 파일들이 <code>${short(S.branches[t])}</code> 시점의 모습으로 바뀌어요.` + (lost?' <br>⚠️ 방금 분리된 HEAD에서 만든 커밋은 이제 아무 이름표도 가리키지 않아 흐려졌어요.':'');
+    },
+    merge(args){
+      const t = args[0]; if (!t) fail('합칠 브랜치를 적어 주세요.');
+      const tid = resolve(t); if (!tid) fail(`'${t}'을 찾을 수 없어요.`);
+      const cur = headCommit();
+      const here = S.head.type==='branch' ? `<code>${S.head.name}</code>` : 'HEAD';
+      if (isAnc(tid, cur)) return {html:`이미 최신이에요 (Already up to date). <code>${t}</code>의 커밋은 전부 이미 ${here}의 과거에 들어 있어서 합칠 게 없어요.`, out:'Already up to date.'};
+      if (isAnc(cur, tid)){
+        moveHeadForward(tid);
+        return `<b>빨리 감기(fast-forward)</b> 머지예요. ${here}가 <code>${t}</code>보다 뒤에 있을 뿐 갈라진 적이 없어서, <b>새 커밋을 만들 필요 없이 ${here} 이름표를 <code>${short(tid)}</code>까지 앞으로 옮기기만</b> 했어요.`;
+      }
+      const msg = `Merge ${t} into ${S.head.type==='branch'?S.head.name:'HEAD'}`;
+      const id = newCommit([cur, tid], msg);
+      moveHeadForward(id);
+      return `두 갈래가 서로 다른 커밋을 갖고 있어서 <b>합치기 커밋</b> <code>${short(id)}</code>을 새로 만들었어요. 이 커밋은 <b>부모가 둘</b>(<code>${short(cur)}</code>, <code>${short(tid)}</code>)이에요. 움직인 건 ${here}뿐이고, <code>${t}</code> 이름표는 제자리에 있어요.`;
+    },
+    rebase(args){
+      const t = args[0]; if (!t) fail('어느 커밋 위로 옮겨 쌓을지 적어 주세요.');
+      const tid = resolve(t); if (!tid) fail(`'${t}'을 찾을 수 없어요.`);
+      const cur = headCommit();
+      if (isAnc(cur, tid)){ moveHeadForward(tid); return `지금 위치가 <code>${t}</code>의 과거에 있어서 옮길 커밋이 없어요. 그냥 이름표를 <code>${short(tid)}</code>까지 앞으로 옮겼어요 (빨리 감기).`; }
+      if (isAnc(tid, cur)) return {html:`이미 <code>${t}</code> 위에 쌓여 있어서 할 일이 없어요.`, out:'Current branch is up to date.'};
+      const base = ancestors(tid);
+      // 옮길 커밋: cur의 조상 중 tid의 조상이 아닌 것 (첫 부모 줄기 기준, 합치기 커밋은 건너뜀)
+      const chain=[]; let c=cur;
+      while (c!==undefined && !base.has(c)){ chain.push(c); c=S.commits[c].parents[0]; }
+      chain.reverse();
+      const toCopy = chain.filter(x=>S.commits[x].parents.length<2);
+      let p = tid; const map=[];
+      for (const x of toCopy){ const nid = newCommit([p], S.commits[x].msg, x); map.push([x,nid]); p=nid; }
+      moveHeadForward(p);
+      return `커밋 ${toCopy.length}개를 <code>${t}</code> 위에 <b>복사해서 다시 쌓았어요</b>: ` + map.map(([a,b])=>`<code>${short(a)}</code>→<code>${short(b)}</code>`).join(', ') + `. 내용은 같아도 <b>부모가 바뀌었으니 해시가 새로 생겼어요.</b> 원본 커밋은 지워지지 않고 흐린 점선으로 남아 있어요. 이름표만 새 복사본으로 옮겨진 거예요. 결과적으로 그래프가 한 줄로 곧게 펴졌습니다.` + (chain.length!==toCopy.length?' (합치기 커밋은 복사하지 않고 건너뛰었어요. 진짜 git도 기본적으로 그래요.)':'');
+    },
+    reset(args){
+      let mode='--mixed'; const rest=[];
+      for (const a of args){ if (['--soft','--mixed','--hard'].includes(a)) mode=a; else rest.push(a); }
+      const t = rest[0]||'HEAD'; const id = resolve(t); if (!id) fail(`'${t}'을 찾을 수 없어요.`);
+      const before = headCommit();
+      moveHeadForward(id);
+      const who = S.head.type==='branch' ? `<code>${S.head.name}</code> 이름표` : 'HEAD';
+      const modeTxt = {
+        '--soft':'<b>--soft</b>: 이름표만 옮기고, 그 사이 바뀐 내용은 "다음 커밋에 넣을 준비 완료"(스테이징) 상태로 남겨 둬요. 커밋을 다시 하고 싶을 때 써요.',
+        '--mixed':'<b>--mixed</b>(기본값): 이름표를 옮기고, 바뀐 내용은 파일에는 남기되 스테이징은 풀어요.',
+        '--hard':'<b>--hard</b>: 이름표를 옮기고 <b>파일 내용까지 그 시점으로 덮어써요.</b> 커밋 안 한 작업은 정말로 사라지니 조심!'
+      }[mode];
+      return `${who}를 <code>${short(before)}</code>에서 <code>${short(id)}</code>로 옮겨 붙였어요. <b>커밋은 지워지지 않았어요.</b> 다만 원래 있던 커밋들을 가리키는 이름표가 없어지면 흐리게 보입니다. (진짜 git은 이런 커밋을 한동안 보관하다가 나중에 청소해요. <code>git reflog</code>로 해시를 찾으면 되살릴 수 있어요.)<br>${modeTxt}`;
+    },
+    log(){
+      const lines=[]; let c=headCommit(); const seen=new Set(); const q=[c];
+      const ord = [...ancestors(c)].sort((a,b)=>S.commits[b].order-S.commits[a].order);
+      for (const x of ord){ const labels = Object.keys(S.branches).filter(b=>S.branches[b]===x); const h = x===headCommit()?'HEAD':''; const tag=[h,...labels].filter(Boolean).join(', '); lines.push(`${short(x)} ${tag?'('+tag+') ':''}${S.commits[x].msg}`); }
+      return {out:lines.join('\n'), html:'HEAD에서 부모를 따라 거슬러 올라가며 닿는 커밋들이에요. 다른 브랜치에만 있는 커밋은 안 보여요.'};
+    },
+    status(){
+      return {out: S.head.type==='branch' ? `On branch ${S.head.name}` : `HEAD detached at ${short(S.head.id)}`, html:`지금 ${where()}에 있어요.`};
+    },
+  };
+  cmds.co = cmds.checkout;
+
+  function help(){
+    return {out:[
+      'git commit [-m "메시지"]',
+      'git branch [이름] [위치]   /  git branch -d 이름',
+      'git switch 이름  /  git switch -c 새이름',
+      'git checkout 이름|해시|HEAD~1  /  git checkout -b 새이름',
+      'git merge 이름',
+      'git rebase 이름',
+      'git reset [--soft|--mixed|--hard] 위치',
+      'git log  /  git status',
+    ].join('\n'), html:'쓸 수 있는 명령이에요. 위치 자리에는 브랜치 이름, 해시 앞 3자리 이상, <code>HEAD~1</code> 같은 표현을 쓸 수 있어요.'};
+  }
+
+  function run(line, pred){
+    line = line.trim(); if (!line) return;
+    const toks = tokenize(line);
+    let entry = {cmd:line, pred};
+    try {
+      if (toks[0]==='help' || toks[0]==='?'){ Object.assign(entry, norm(help())); }
+      else if (toks[0]==='clear'){ logEntries=[]; renderLog(); return; }
+      else {
+        if (toks[0]!=='git') fail('명령은 git 으로 시작해요. 예: git commit');
+        const sub = toks[1]; const f = cmds[sub];
+        if (!f) fail(`'${sub||''}'는 이 놀이터에서 지원하지 않아요. help 를 입력해 보세요.`);
+        const snap = JSON.stringify(S);
+        const r = norm(f(toks.slice(2)));
+        if (JSON.stringify(S)!==snap) history.push(snap);
+        used.add(sub==='co'?'checkout':sub);
+        Object.assign(entry, r);
+      }
+    } catch(e){
+      if (!(e instanceof GitErr)) { console.error(e); entry.html = '앗, 놀이터 내부 오류가 났어요: '+e.message; }
+      else entry.html = e.message;
+      entry.err = true;
+    }
+    logEntries.push(entry);
+    render();
+  }
+  const norm = r => typeof r==='string' ? {html:r} : r;
+
+  // ---------- 그리기 ----------
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const laneColor = l => cssVar('--lane'+(l%6));
+  const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function renderGraph(){
+    const svg = document.getElementById('graph');
+    const showGhost = document.getElementById('showGhost').checked;
+    const reach = reachableAll();
+    const list = Object.values(S.commits).filter(c => showGhost || reach.has(c.id)).sort((a,b)=>a.order-b.order);
+    // 화면에 보이는 것만 기준으로 x, lane 압축
+    const xs = new Map(); list.forEach((c,i)=>xs.set(c.id,i));
+    const lanes = [...new Set(list.map(c=>c.lane))].sort((a,b)=>a-b); const ly = new Map(lanes.map((l,i)=>[l,i]));
+    const DX=84, DY=104, X0=44, Y0=48;
+    const pos = id => ({x:X0+xs.get(id)*DX, y:Y0+ly.get(S.commits[id].lane)*DY});
+    const W = X0*2 + Math.max(0,list.length-1)*DX + 120, H = Y0 + Math.max(0,lanes.length-1)*DY + 90;
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const ink = cssVar('--ink'), muted = cssVar('--muted'), ghost = cssVar('--ghost'), headC = cssVar('--head'), panel = cssVar('--panel');
+    let g = '';
+    // 선
+    for (const c of list){
+      for (const p of c.parents){
+        if (!xs.has(p)) continue;
+        const a = pos(c.id), b = pos(p);
+        const dead = !reach.has(c.id);
+        const col = dead ? ghost : laneColor(c.parents[0]===p ? c.lane : S.commits[p].lane);
+        let d;
+        if (a.y===b.y) d = `M${b.x},${b.y} L${a.x},${a.y}`;
+        else { const mx = b.x + DX*0.6; d = `M${b.x},${b.y} C${mx},${b.y} ${a.x-DX*0.6},${a.y} ${a.x},${a.y}`; }
+        g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="5 5"':''} opacity="${dead?.8:1}"/>`;
+      }
+    }
+    // 점
+    const hc = headCommit();
+    for (const c of list){
+      const {x,y} = pos(c.id); const dead = !reach.has(c.id);
+      const col = dead ? ghost : laneColor(c.lane);
+      g += `<g class="node" data-id="${c.id}" style="cursor:pointer"><title>${esc(c.msg)}${c.copyOf?' (복사본, 원본 '+short(c.copyOf)+')':''}</title>`;
+      g += `<circle cx="${x}" cy="${y}" r="15" fill="${dead?panel:col}" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="4 3"':''}/>`;
+      if (c.parents.length>1) g += `<circle cx="${x}" cy="${y}" r="6" fill="${panel}"/>`;
+      g += `<text x="${x}" y="${y-22}" text-anchor="middle" font-size="11" fill="${dead?ghost:muted}">${short(c.id).slice(0,4)}${c.copyOf?'′':''}</text>`;
+      const m = c.msg.length>9 ? c.msg.slice(0,9)+'…' : c.msg;
+      g += `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="0">${esc(m)}</text></g>`;
+      // 라벨
+      const labels = Object.keys(S.branches).filter(b=>S.branches[b]===c.id);
+      let ty = y + 22;
+      const headOnBranch = S.head.type==='branch';
+      for (const b of labels){
+        const isCur = headOnBranch && S.head.name===b;
+        const w = b.length*7.4 + 14;
+        g += `<rect x="${x-w/2}" y="${ty}" width="${w}" height="18" rx="4" fill="${laneColor(c.lane)}" ${isCur?`stroke="${headC}" stroke-width="2.5"`:''}/>`;
+        g += `<text x="${x}" y="${ty+13}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">${esc(b)}</text>`;
+        if (isCur){ g += `<text x="${x+w/2+4}" y="${ty+13}" font-size="11" fill="${headC}" font-weight="700">◀ HEAD</text>`; }
+        ty += 22;
+      }
+      if (!headOnBranch && c.id===hc){
+        g += `<rect x="${x-24}" y="${ty}" width="48" height="18" rx="4" fill="${headC}"/>`;
+        g += `<text x="${x}" y="${ty+13}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">HEAD</text>`;
+      }
+    }
+    svg.innerHTML = g;
+    svg.querySelectorAll('.node').forEach(n => n.addEventListener('click', () => {
+      const inp = document.getElementById('cmd'); const id = short(n.dataset.id);
+      inp.value = inp.value.trim() ? inp.value.replace(/\s*$/,' ') + id : 'git checkout ' + id; inp.focus();
+    }));
+    const wrap = document.getElementById('graphWrap'); wrap.scrollLeft = wrap.scrollWidth;
+  }
+
+  function renderStatus(){
+    const hc = headCommit();
+    const s = S.head.type==='branch'
+      ? `HEAD → <b>${S.head.name}</b> → <b>${short(hc)}</b> (“${esc(S.commits[hc].msg)}”)`
+      : `HEAD → <b>${short(hc)}</b> (분리된 HEAD: 브랜치 이름표 없이 커밋을 직접 가리킴)`;
+    document.getElementById('status').innerHTML = '지금 위치: ' + s;
+  }
+
+  function renderLog(){
+    const el = document.getElementById('log');
+    el.innerHTML = logEntries.map(e => `<div class="entry ${e.err?'err':''}"><div class="cmd">$ ${esc(e.cmd)}</div>${e.pred?`<div class="pred">내 예측: ${esc(e.pred)}</div>`:''}${e.out?`<div class="out">${esc(e.out)}</div>`:''}<p>${e.html||''}</p></div>`).reverse().join('');
+  }
+
+  // ---------- 미션 ----------
+  const missions = [
+    {t:'커밋을 두 번 해서 main이 따라오는 걸 보기', h:'git commit 두 번', ok:()=>{ let n=0,c=S.branches.main; while(c){n++; c=S.commits[c].parents[0];} return n>=3; }},
+    {t:'feature 브랜치를 만들고 그쪽으로 이동하기', h:'git branch → git switch, 또는 git switch -c', ok:()=>S.branches.feature!==undefined && S.head.type==='branch' && S.head.name==='feature'},
+    {t:'feature에서 커밋해서 main보다 앞서게 하기', h:'main 이름표는 어디 있을까?', ok:()=>S.branches.feature && S.branches.main && S.branches.feature!==S.branches.main && isAnc(S.branches.main, S.branches.feature)},
+    {t:'main으로 돌아가 커밋해서 길을 두 갈래로 만들기', h:'갈라진(diverged) 상태', ok:()=>S.branches.feature && S.branches.main && !isAnc(S.branches.main,S.branches.feature) && !isAnc(S.branches.feature,S.branches.main)},
+    {t:'main에서 feature를 머지해 부모가 둘인 커밋 만들기', h:'git merge feature', ok:()=>Object.values(S.commits).some(c=>c.parents.length===2)},
+    {t:'빨리 감기(fast-forward) 머지 일으키기', h:'갈라지지 않은 두 브랜치를 머지', ok:()=>logEntries.some(e=>!e.err && /빨리 감기\(fast-forward\)/.test(e.html||'') && /merge/.test(e.cmd))},
+    {t:'분리된 HEAD 상태 만들어 보기', h:'git checkout 해시 또는 HEAD~1', ok:()=>used.has('checkout') && logEntries.some(e=>/분리된 HEAD<\/b>\(detached/.test(e.html||''))},
+    {t:'분리된 HEAD에서 커밋하고 떠나서 커밋을 "잃어버리기"', h:'흐린 점선 커밋이 생기면 성공', ok:()=>logEntries.some(e=>/길을 잃은|흐려졌어요/.test(e.html||'') && /switch|checkout/.test(e.cmd))},
+    {t:'reset으로 브랜치를 과거로 옮기기', h:'git reset HEAD~1', ok:()=>used.has('reset') && Object.values(S.commits).some(c=>!reachableAll().has(c.id))},
+    {t:'rebase로 갈라진 길을 한 줄로 펴기', h:'feature에서 git rebase main', ok:()=>Object.values(S.commits).some(c=>c.copyOf)},
+  ];
+  function renderMissions(){
+    document.getElementById('missions').innerHTML = missions.map((m,i)=>{ let d=false; try{d=!!m.ok();}catch(e){} m.done = m.done || d; return `<div class="mission ${m.done?'done':''}"><span class="box"></span><div><div class="t">${i+1}. ${m.t}</div><div class="h">힌트: ${m.h}</div></div></div>`; }).join('');
+  }
+
+  function render(){ renderGraph(); renderStatus(); renderLog(); renderMissions(); }
+
+  // ---------- 이벤트 ----------
+  const chipList = ['git commit','git branch feature','git switch feature','git switch main','git switch -c fix','git merge feature','git rebase main','git checkout HEAD~1','git reset HEAD~1','git log','help'];
+  document.getElementById('chips').innerHTML = chipList.map(c=>`<button data-c="${c}">${c}</button>`).join('');
+  document.getElementById('chips').addEventListener('click', e => { const c = e.target.dataset.c; if (c){ const i=document.getElementById('cmd'); i.value=c; i.focus(); } });
+  const go = () => { const i=document.getElementById('cmd'), p=document.getElementById('pred'); run(i.value, p.value.trim()); i.value=''; p.value=''; i.focus(); };
+  document.getElementById('run').onclick = go;
+  document.getElementById('cmd').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) go(); });
+  document.getElementById('pred').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) document.getElementById('cmd').focus(); });
+  document.getElementById('undo').onclick = () => { if (history.length){ S = JSON.parse(history.pop()); logEntries.push({cmd:'(되돌리기)', html:'바로 전 명령 이전 상태로 돌아갔어요.'}); render(); } };
+  document.getElementById('resetAll').onclick = () => { fresh(); history=[]; logEntries=[]; used.clear(); missions.forEach(m=>m.done=false); render(); };
+  document.getElementById('showGhost').onchange = renderGraph;
+  document.getElementById('copyLog').onclick = () => {
+    const txt = logEntries.map(e=>`$ ${e.cmd}${e.pred?`\n  내 예측: ${e.pred}`:''}\n  결과: ${(e.html||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'')}`).join('\n\n');
+    navigator.clipboard?.writeText(txt).then(()=>{ document.getElementById('copyLog').textContent='복사됨!'; setTimeout(()=>document.getElementById('copyLog').textContent='기록 복사',1200); }).catch(()=>{});
+  };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderGraph);
+
+  fresh(); render();
+  logEntries.push({cmd:'(시작)', html:'저장소에 커밋이 하나 있고, <code>main</code> 이름표가 그 커밋을, HEAD가 <code>main</code>을 가리키고 있어요. 오른쪽 미션 1번부터 해 보세요. 실행 전에 위 칸에 예측을 적어 두면 나중에 비교할 수 있어요.'});
+  renderLog();
+})();
+</script>
+</body>
+</html>
