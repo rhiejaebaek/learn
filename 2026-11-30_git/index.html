@@ -220,6 +220,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
     commit(args){
       let msg = '커밋 ' + (S.order);
       const mi = args.indexOf('-m'); if (mi>=0 && args[mi+1]) msg = args[mi+1];
+      if (mi<0 && args.length) fail(`진짜 git에서는 <code>git commit ${args.join(' ')}</code>의 <code>${args[0]}</code>을 <b>메시지가 아니라 파일 이름</b>으로 읽어요. 그런 파일이 없으면 에러가 나요. 메시지를 붙이려면 <code>git commit -m "${args.join(' ')}"</code>처럼 <code>-m</code>과 따옴표를 쓰세요.`);
       const parent = headCommit();
       const id = newCommit([parent], msg);
       moveHeadForward(id);
@@ -242,6 +243,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
         return `<code>${n}</code> 이름표를 떼어냈어요. <b>커밋은 하나도 지워지지 않았습니다.</b> 이름표만 사라졌을 뿐이에요.` + (others.has(tip)?'':' 다만 이제 그 커밋들을 가리키는 이름표가 없어서 흐리게 보여요.');
       }
       const name = args[0]; const at = args[1] ? resolve(args[1]) : headCommit();
+      if (name.startsWith('-')) fail(`<code>${name}</code>은 브랜치 이름이 아니라 <b>옵션</b>(명령의 동작을 바꾸는 스위치)으로 읽혀요. <code>-c</code>(만들면서 이동)는 <code>git switch -c 이름</code>에서 쓰는 옵션이에요.`);
       if (!/^[\w\-\/.]+$/.test(name)) fail('브랜치 이름에는 영문, 숫자, - _ / . 만 쓸 수 있어요.');
       if (S.branches[name]!==undefined) fail(`'${name}' 브랜치는 이미 있어요.`);
       if (!at) fail(`'${args[1]}'이 어떤 커밋인지 모르겠어요.`);
