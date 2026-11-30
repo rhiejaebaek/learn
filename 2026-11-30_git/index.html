@@ -2,555 +2,640 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>커밋 그래프 놀이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#dedbd2;
-  --accent:#2f6fde; --head:#d9480f; --ok:#2b8a3e; --warn:#b7791f; --ghost:#b9b6ad;
-  --lane0:#2f6fde; --lane1:#c2255c; --lane2:#2b8a3e; --lane3:#9c36b5; --lane4:#e8590c; --lane5:#0c8599;
-  --code:#f0eee8;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#16171a; --panel:#1f2024; --ink:#ecebe7; --muted:#9a9890; --line:#34353a;
-    --accent:#6ea0ff; --head:#ff8a4c; --ok:#5ad17a; --warn:#f0b84a; --ghost:#55565c;
-    --lane0:#6ea0ff; --lane1:#f06595; --lane2:#5ad17a; --lane3:#cc5de8; --lane4:#ff922b; --lane5:#3bc9db;
-    --code:#2a2b30;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#16171a; --panel:#1f2024; --ink:#ecebe7; --muted:#9a9890; --line:#34353a;
-  --accent:#6ea0ff; --head:#ff8a4c; --ok:#5ad17a; --warn:#f0b84a; --ghost:#55565c;
-  --lane0:#6ea0ff; --lane1:#f06595; --lane2:#5ad17a; --lane3:#cc5de8; --lane4:#ff922b; --lane5:#3bc9db;
-  --code:#2a2b30;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}
-header{padding:20px 16px 8px;max-width:1200px;margin:0 auto}
-h1{font-size:22px;margin:0 0 4px}
-header p{margin:0;color:var(--muted)}
-main{max-width:1200px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
-@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card h2{font-size:15px;margin:0 0 8px}
-#graphWrap{overflow:auto;min-height:260px;max-height:62vh;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
-svg text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:14px ui-monospace,Menlo,monospace}
-button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;font-size:13px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button:hover{filter:brightness(.97)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chips button{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:4px 8px}
-#log{max-height:340px;overflow:auto;display:flex;flex-direction:column-reverse;gap:8px}
-.entry{border-left:3px solid var(--accent);padding:6px 10px;background:var(--bg);border-radius:0 8px 8px 0}
-.entry.err{border-color:var(--head)}
-.entry .cmd{font-family:ui-monospace,Menlo,monospace;font-weight:600}
-.entry .pred{color:var(--warn);font-size:13px}
-.entry .out{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
-.entry p{margin:4px 0}
-code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
-.mission{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
-.mission:last-child{border:none}
-.mission .box{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
-.mission.done .box{background:var(--ok);border-color:var(--ok)}
-.mission.done .t{color:var(--muted);text-decoration:line-through}
-.mission .h{color:var(--muted);font-size:12px}
-dl{margin:0;font-size:14px}
-dt{font-weight:700;margin-top:8px}
-dd{margin:0;color:var(--muted)}
-.status{font-size:13px;color:var(--muted);margin:6px 0 0}
-.status b{color:var(--ink)}
-.side{display:flex;flex-direction:column;gap:16px}
-.left{display:flex;flex-direction:column;gap:16px;min-width:0}
-label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
-.legend{font-size:12px;color:var(--muted);margin-top:6px}
+/* VOICE everyday learning, loud: a hacker's terminal
+   IDEA a neon circuit board: commits are solder points, branches are glowing tags you move around
+   PICTURE the live commit graph, labels slide when pointers move
+   COLOUR near-black ground, cyan lead, magenta support, lime for success, amber for HEAD
+   TYPE JetBrains Mono (commands, titles) + IBM Plex Sans KR (explanations)
+   LAYOUT concept map band on top; graph + terminal left, lesson/cards right; phone stacks map, lesson, graph, terminal */
+:root{color-scheme:dark;--bg:#06080c;--bg2:#0b0f16;--panel:#0d121b;--line:#1c2635;--ink:#d9e6f2;--muted:#7a8ba0;--cyan:#00e5ff;--mag:#ff2bd6;--lime:#b6ff3b;--amber:#ffb020;--red:#ff4d6d;--violet:#9d7bff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.mono,code,kbd,input,button{font-family:"JetBrains Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:22px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0a1220,transparent)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font:800 clamp(26px,4vw,40px)/1.05 "JetBrains Mono","IBM Plex Sans KR",monospace;letter-spacing:-.02em;color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
+h1 span{color:var(--mag);text-shadow:0 0 18px rgba(255,43,214,.45)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+#saveInfo{font-size:12px;color:var(--muted)}
+#saveInfo b{color:var(--lime)}
+.rule{margin:14px 0 0;padding:10px 14px;border:1px solid rgba(255,176,32,.4);border-radius:8px;background:rgba(255,176,32,.06);font-size:14px}
+.rule b{color:var(--amber)}
+#mapWrap{overflow-x:auto;margin-top:12px;padding-bottom:4px}
+#map{display:block;min-width:820px;width:100%;height:auto}
+.mnode{cursor:pointer}
+.mnode:hover rect{stroke:var(--cyan)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding-block:16px 40px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#side{order:-1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
+.ph .dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#283244}
+.ph .dots i:nth-child(1){background:var(--red)}.ph .dots i:nth-child(2){background:var(--amber)}.ph .dots i:nth-child(3){background:var(--lime)}
+#gwrap{position:relative;overflow:auto;height:min(52vh,460px);min-height:300px;background:radial-gradient(circle at 20% 0%,rgba(0,229,255,.06),transparent 50%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),var(--bg)}
+#gstage{position:relative}
+#gsvg{position:absolute;left:0;top:0}
+.tag{position:absolute;transform:translateX(-50%);padding:1px 8px;border-radius:4px;font:700 12px/18px "JetBrains Mono","IBM Plex Sans KR",monospace;color:#04070b;white-space:nowrap;transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1);box-shadow:0 0 12px currentColor}
+.tag.cur{outline:2px solid var(--amber);outline-offset:2px}
+.headtag{position:absolute;padding:1px 6px;border-radius:4px;font:800 11px/18px "JetBrains Mono","IBM Plex Sans KR",monospace;color:#04070b;background:var(--amber);box-shadow:0 0 14px rgba(255,176,32,.7);white-space:nowrap;transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.node circle{transform-box:fill-box;transform-origin:center}
+.node.pop circle{animation:pop .45s ease-out}
+.node{cursor:pointer}
+#gstatus{padding:8px 12px;border-top:1px solid var(--line);font:12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
+#gstatus b{color:var(--amber)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.btn{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font-size:12px;min-height:32px}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.go{background:var(--cyan);border-color:var(--cyan);color:#04070b;font-weight:800}
+.btn.go:hover{color:#04070b;box-shadow:0 0 16px rgba(0,229,255,.6)}
+#term{margin-top:16px}
+#out{height:230px;overflow:auto;padding:10px 12px;font:13px/1.55 "JetBrains Mono","IBM Plex Sans KR",monospace;background:#04060a}
+#out .l{white-space:pre-wrap;overflow-wrap:anywhere}
+#out .c{color:var(--cyan)}
+#out .c::before{content:"❯ ";color:var(--mag)}
+#out .o{color:#9fb0c3}
+#out .x{color:var(--ink);font-family:"IBM Plex Sans KR",sans-serif;font-size:13px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line)}
+#out .e{color:var(--red);font-family:"IBM Plex Sans KR",sans-serif;font-size:13px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--red)}
+#out b{color:var(--lime);font-weight:600}
+#out code,.lesson code,.cheat code{color:var(--cyan);background:rgba(0,229,255,.08);padding:0 4px;border-radius:3px}
+.prompt{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:#04060a}
+.prompt span{color:var(--mag);font:800 14px "JetBrains Mono","IBM Plex Sans KR",monospace}
+.prompt input{flex:1;background:transparent;border:none;outline:none;color:var(--cyan);font-size:16px;caret-color:var(--lime)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+.chips button{font-size:11px;padding:3px 7px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.chips button:hover{color:var(--cyan);border-color:var(--cyan)}
+#side{display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg2)}
+.tabs button{flex:1;padding:10px 6px;border:none;background:transparent;color:var(--muted);font:600 13px "JetBrains Mono","IBM Plex Sans KR",monospace;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+.pane{padding:16px}
+.lesson h2{margin:0;font:800 20px/1.2 "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--ink)}
+.lesson .kicker{font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag)}
+.steps{display:flex;gap:4px;margin:10px 0 14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:#1f2a3a}
+.steps i.d{background:var(--lime)}.steps i.c{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.say{font-size:16px;line-height:1.65;margin:0 0 14px}
+.say b{color:var(--lime);font-weight:600}
+.q{font-size:16px;font-weight:600;margin:0 0 10px}
+.choice{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font:15px/1.45 "IBM Plex Sans KR",sans-serif;min-height:44px}
+.choice:hover:not([disabled]){border-color:var(--cyan)}
+.choice .k{font:800 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted);margin-right:8px}
+.choice.right{border-color:var(--lime);background:rgba(182,255,59,.08)}
+.choice.wrong{border-color:var(--red);background:rgba(255,77,109,.08)}
+.choice[disabled]{cursor:default}
+.why{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--bg2);border-left:3px solid var(--lime)}
+.why.no{border-left-color:var(--red)}
+.why b{color:var(--lime)}
+.goal{padding:12px;border:1px dashed var(--cyan);border-radius:8px;font-size:15px;margin:0 0 10px}
+.goal .tg{font:800 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan);display:block;margin-bottom:4px}
+.goal.ok{border-style:solid;border-color:var(--lime);background:rgba(182,255,59,.06)}
+.goal.ok .tg{color:var(--lime)}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.key{margin:12px 0;padding:14px;border-radius:8px;background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(255,43,214,.1));border:1px solid rgba(0,229,255,.35);font:600 15px/1.5 "JetBrains Mono","IBM Plex Sans KR",monospace}
+.key small{display:block;font:600 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag);margin-bottom:4px}
+.card{padding:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.card .sit{font-size:17px;font-weight:600;margin:6px 0 12px}
+.card input{width:100%;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:#04060a;color:var(--cyan);font-size:16px}
+.boxes{display:flex;gap:10px;font:12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted);margin-bottom:10px}
+.boxes b{color:var(--ink)}
+.cheat table{width:100%;border-collapse:collapse;font-size:13px}
+.cheat td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.cheat td:first-child{white-space:nowrap;font-family:"JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan);font-size:12px}
+.cheat .mn{color:var(--lime);font-weight:600}
+.cheat .an{color:var(--muted);font-size:12px}
+.note{font-size:12px;color:var(--muted);margin-top:12px}
+.prompt.inl{border:1px solid var(--line);border-radius:6px;margin-top:10px}
+@media(max-width:600px){#gwrap{height:42vh;min-height:240px}}
+@media(prefers-reduced-motion:reduce){.tag,.headtag{transition:none}.node.pop circle{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>커밋 그래프 놀이터</h1>
-  <p>git 명령을 입력하면 커밋 그래프와 HEAD·브랜치 포인터가 어떻게 움직이는지 바로 보여 줍니다. 실행 전에 예측을 적어 두면, 결과와 나란히 기록돼요.</p>
-</header>
-<main>
-  <div class="left">
-    <section class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">커밋 그래프</h2>
-        <div class="row">
-          <label class="tog"><input type="checkbox" id="showGhost" checked> 버려진 커밋도 보기</label>
-          <button id="undo">되돌리기</button>
-          <button id="resetAll">처음부터</button>
-        </div>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>git<span>//</span>회로도</h1>
+        <p class="sub">커밋 그래프 놀이터 · 개념 지도에서 하나 고르고, 예측하고, 직접 쳐 보기</p>
       </div>
-      <p class="status" id="status"></p>
-      <p class="status" id="saveInfo">저장 상태 확인 중…</p>
-      <div id="graphWrap" style="margin-top:8px"><svg id="graph"></svg></div>
-      <p class="legend">● 동그라미 = 커밋(저장 시점 하나) · 색 상자 = 브랜치(커밋을 가리키는 이름표) · 주황 <b>HEAD</b> = "지금 내가 서 있는 곳" · 흐린 점선 커밋 = 어떤 이름표도 가리키지 않아 길을 잃은 커밋. 커밋을 누르면 해시가 입력창에 들어가요.</p>
+      <div id="saveInfo" class="mono">저장 상태 확인 중…</div>
+    </div>
+    <p class="rule">외울 건 딱 하나: <b>git 명령의 숨은 주어는 언제나 HEAD(지금 내가 선 곳)</b>. <code>merge X</code> = X를 <b>여기로</b> 끌어온다. <code>rebase X</code> = 나를 <b>X 위로</b> 옮긴다. 움직이는 건 항상 내 쪽.</p>
+    <div id="mapWrap"><svg id="map" viewBox="0 0 1000 200" role="img" aria-label="git 개념 지도"></svg></div>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+  <div>
+    <section class="panel">
+      <div class="ph"><span class="dots"><i></i><i></i><i></i></span><span>commit-graph</span>
+        <span class="tools"><button class="btn" id="undo">되돌리기</button><button class="btn" id="sandbox">자유 실습</button></span></div>
+      <div id="gwrap"><div id="gstage"><svg id="gsvg"></svg></div></div>
+      <div id="gstatus"></div>
     </section>
 
-    <section class="card">
-      <h2>명령 입력</h2>
-      <div class="row">
-        <input type="text" id="pred" placeholder="(선택) 실행하면 어떻게 될까? 예측을 먼저 적어 보세요">
-      </div>
-      <div class="row" style="margin-top:8px">
-        <input type="text" id="cmd" placeholder='예: git commit -m "로그인 추가"' autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button class="primary" id="run">실행</button>
-      </div>
+    <section class="panel" id="term">
+      <div class="ph"><span>terminal</span><span>help · clear</span></div>
+      <div id="out" aria-live="polite"></div>
+      <div class="prompt"><span>❯</span><input id="cmd" placeholder='git commit -m "메시지"' autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="chips" id="chips"></div>
     </section>
+  </div>
 
-    <section class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">무슨 일이 일어났나</h2>
-        <button id="copyLog">기록 복사</button>
+  <aside id="side">
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button data-t="lesson" class="on">레슨</button>
+        <button data-t="cards">암기 카드</button>
+        <button data-t="cheat">치트시트</button>
       </div>
-      <div id="log" style="margin-top:8px"></div>
+      <div class="pane" id="pane"></div>
     </section>
-  </div>
-
-  <div class="side">
-    <section class="card">
-      <h2>미션</h2>
-      <div id="missions"></div>
-    </section>
-    <section class="card">
-      <h2>용어 풀이</h2>
-      <dl>
-        <dt>커밋 (commit)</dt><dd>프로젝트 전체를 그 순간 그대로 찍어 둔 사진 한 장. 자기 바로 앞 사진(부모)을 기억해서 줄줄이 이어집니다.</dd>
-        <dt>해시 (hash)</dt><dd>커밋마다 붙는 고유 번호. 진짜 git은 40자리지만 앞 몇 자리만 써도 됩니다.</dd>
-        <dt>브랜치 (branch)</dt><dd>"가지"라는 뜻이지만 실체는 <b>커밋 하나를 가리키는 이름표</b>일 뿐. 커밋하면 이름표가 새 커밋으로 한 칸 따라 움직여요.</dd>
-        <dt>HEAD</dt><dd>"지금 내가 서 있는 곳". 보통은 브랜치 이름표를 가리키고, 그 브랜치가 커밋을 가리킵니다.</dd>
-        <dt>분리된 HEAD (detached HEAD)</dt><dd>HEAD가 이름표 대신 커밋을 직접 가리키는 상태. 이때 만든 커밋은 이름표가 없어서 나중에 잃어버리기 쉬워요.</dd>
-        <dt>머지 (merge)</dt><dd>두 갈래를 합치는 것. 부모가 둘인 "합치기 커밋"이 생기거나, 한쪽이 그냥 앞으로 따라가기만 할 수도(fast-forward, 빨리 감기) 있어요.</dd>
-        <dt>리베이스 (rebase)</dt><dd>내 커밋들을 다른 곳 위에 <b>복사해서 다시 쌓는</b> 것. 원본은 그대로 남고 새 해시의 복사본이 생깁니다.</dd>
-        <dt>리셋 (reset)</dt><dd>지금 브랜치 이름표를 다른 커밋으로 옮겨 붙이는 것. 커밋 자체를 지우는 건 아니에요.</dd>
-        <dt>HEAD~1, HEAD^</dt><dd>"HEAD의 한 칸 앞(부모)". <code>HEAD~2</code>는 두 칸 앞.</dd>
-      </dl>
-    </section>
-    <section class="card">
-      <h2>이 놀이터가 일부러 뺀 것</h2>
-      <p style="margin:0;font-size:14px;color:var(--muted)">실제 파일 내용, 스테이징(<code>git add</code>로 "다음 사진에 넣을 것" 고르기), 원격 저장소(<code>push</code>/<code>pull</code>), 충돌(conflict)은 없어요. 여기선 오직 <b>그래프와 포인터</b>만 봅니다. 그래서 <code>reset --soft/--hard</code>의 차이는 설명으로만 알려 줘요.</p>
-    </section>
-  </div>
+  </aside>
 </main>
+</div>
 
 <script>
-(() => {
-  // ---------- 상태 ----------
-  let S, history = [], logEntries = [];
-  const used = new Set();
-
-  function rnd(){ let h; do { h = Math.floor(Math.random()*0xfffffff).toString(16).padStart(7,'0'); } while (S && S.commits[h]); return h; }
-
-  function fresh(){
-    S = { commits:{}, branches:{}, head:{type:'branch', name:'main'}, order:0, laneTip:[] };
-    const id = rnd();
-    S.commits[id] = {id, parents:[], msg:'첫 커밋', lane:0, order:S.order++};
-    S.laneTip[0] = id;
-    S.branches.main = id;
+{
+// ================= git 엔진 =================
+let S, history = [];
+const used = new Set();
+function rnd(){ let h; do { h = Math.floor(Math.random()*0xfffffff).toString(16).padStart(7,'0'); } while (S && S.commits[h]); return h; }
+function fresh(){
+  S = {commits:{}, branches:{}, head:{type:'branch', name:'main'}, order:0, laneTip:[]};
+  const id = rnd(); S.commits[id] = {id, parents:[], msg:'첫 커밋', lane:0, order:S.order++}; S.laneTip[0]=id; S.branches.main=id;
+}
+const headCommit = () => S.head.type==='branch' ? S.branches[S.head.name] : S.head.id;
+function newCommit(parents, msg, copyOf){
+  const id = rnd(), p = parents[0];
+  const lane = (p!==undefined && S.laneTip[S.commits[p].lane]===p) ? S.commits[p].lane : S.laneTip.length;
+  S.commits[id] = {id, parents, msg, lane, order:S.order++, copyOf}; S.laneTip[lane]=id; return id;
+}
+function ancestors(id){ const seen=new Set(), st=[id]; while(st.length){ const c=st.pop(); if(c==null||seen.has(c)) continue; seen.add(c); st.push(...S.commits[c].parents); } return seen; }
+const isAnc = (a,b) => ancestors(b).has(a);
+const chainLen = id => { let n=0; while(id!==undefined){ n++; id=S.commits[id].parents[0]; } return n; };
+function reachableAll(){ const all=new Set(); for (const b in S.branches) ancestors(S.branches[b]).forEach(x=>all.add(x)); ancestors(headCommit()).forEach(x=>all.add(x)); return all; }
+const lostCount = () => { const r=reachableAll(); return Object.keys(S.commits).filter(k=>!r.has(k)).length; };
+function resolve(ref){
+  const m = ref.match(/^(.+?)((?:[~^]\d*)*)$/); if(!m) return null;
+  let base=m[1], id;
+  if (base==='HEAD'||base==='@') id=headCommit();
+  else if (S.branches[base]!==undefined) id=S.branches[base];
+  else { const hits=Object.keys(S.commits).filter(h=>h.startsWith(base.toLowerCase())); if (base.length>=3 && hits.length===1) id=hits[0]; else return null; }
+  for (const op of (m[2].match(/[~^]\d*/g)||[])){
+    const n = op.length>1 ? parseInt(op.slice(1)) : 1;
+    if (op[0]==='~'){ for(let i=0;i<n;i++){ id=S.commits[id].parents[0]; if(id===undefined) return null; } }
+    else { id=S.commits[id].parents[n-1]; if(id===undefined) return null; }
   }
+  return id;
+}
+const sh = id => id.slice(0,7);
+const C = s => `<code>${s}</code>`;
+class GitErr extends Error {}
+const fail = m => { throw new GitErr(m); };
+const meName = () => S.head.type==='branch' ? C(S.head.name) : 'HEAD';
+const moveMe = id => { if (S.head.type==='branch') S.branches[S.head.name]=id; else S.head.id=id; };
 
-  function headCommit(){ return S.head.type==='branch' ? S.branches[S.head.name] : S.head.id; }
+const cmds = {
+  commit(a){
+    const mi=a.indexOf('-m');
+    if (mi<0 && a.length) fail(`진짜 git은 ${C(a[0])}을 <b>메시지가 아니라 파일 이름</b>으로 읽어서 에러가 나요. 메시지는 ${C(`git commit -m "${a.join(' ')}"`)}`);
+    const msg = (mi>=0 && a[mi+1]) ? a[mi+1] : '커밋 '+S.order;
+    const id = newCommit([headCommit()], msg); moveMe(id);
+    return S.head.type==='branch' ? `찰칵, 새 커밋 ${C(sh(id))}. HEAD가 ${meName()}에 있으니 <b>${S.head.name} 이름표가 따라왔어요.</b>`
+      : `새 커밋 ${C(sh(id))}. 하지만 분리된 HEAD라 <b>따라온 이름표가 없어요.</b> 떠나면 길을 잃어요.`;
+  },
+  branch(a){
+    if (!a.length) return {out:Object.keys(S.branches).map(b=>(S.head.type==='branch'&&S.head.name===b?'* ':'  ')+b).join('\n'), x:'* 가 HEAD가 있는 브랜치예요.'};
+    if (a[0]==='-d'||a[0]==='-D'){
+      const n=a[1]; if(!n) fail('지울 이름을 적어 주세요.'); if(S.branches[n]===undefined) fail(`${C(n)} 브랜치가 없어요.`);
+      if (S.head.type==='branch'&&S.head.name===n) fail('지금 서 있는 브랜치는 못 지워요. 먼저 다른 데로 이동하세요.');
+      const tip=S.branches[n]; delete S.branches[n];
+      if (a[0]==='-d' && !reachableAll().has(tip)){ S.branches[n]=tip; fail(`${C(n)}의 커밋이 아직 어디에도 안 합쳐졌어요. 지우면 길을 잃어요. 정말이면 ${C('-D')}.`); }
+      return `이름표 ${C(n)}를 뗐어요. <b>커밋은 그대로</b>예요.`;
+    }
+    const name=a[0];
+    if (name.startsWith('-')) fail(`${C(name)}은 이름이 아니라 <b>옵션</b>으로 읽혀요. "만들고 이동"은 ${C('git switch -c 이름')}.`);
+    if (!/^[\w\-\/.]+$/.test(name)) fail('브랜치 이름은 영문, 숫자, - _ / . 만 돼요.');
+    if (S.branches[name]!==undefined) fail(`${C(name)}은 이미 있어요.`);
+    const at = a[1] ? resolve(a[1]) : headCommit(); if(!at) fail(`${C(a[1])}을 못 찾겠어요.`);
+    S.branches[name]=at;
+    return `이름표 ${C(name)}를 ${C(sh(at))}에 붙였어요. <b>이동은 안 했어요</b> (HEAD는 그대로 ${meName()}).`;
+  },
+  switch(a){
+    if (a[0]==='-c'){ if(!a[1]) fail('새 브랜치 이름을 적어 주세요.'); cmds.branch([a[1],a[2]].filter(Boolean)); cmds.switch([a[1]]); return `${C('-c')} = create. 이름표 ${C(a[1])}를 <b>만들고 바로 이동</b>했어요.`; }
+    if (a[0]==='--detach') return cmds.checkout([a[1]||'HEAD']);
+    const t=a[0]; if(!t) fail('이동할 브랜치 이름을 적어 주세요.');
+    if (S.branches[t]===undefined) fail(`${C(t)} 브랜치가 없어요. 만들면서 가려면 ${C('git switch -c '+t)}`);
+    const before=lostCount(); S.head={type:'branch', name:t};
+    return `HEAD → ${C(t)}. 커밋도 이름표도 그대로, <b>내 위치만</b> 바뀌었어요.` + (lostCount()>before?' <b>⚠ 방금 커밋은 이름표가 없어 길을 잃었어요 (흐린 점선).</b>':'');
+  },
+  checkout(a){
+    if (a[0]==='-b'){ if(!a[1]) fail('새 브랜치 이름을 적어 주세요.'); return cmds.switch(['-c',a[1],a[2]].filter(Boolean)); }
+    const t=a[0]; if(!t) fail('어디로 갈지 적어 주세요.');
+    if (S.branches[t]!==undefined) return cmds.switch([t]);
+    const id=resolve(t); if(!id) fail(`${C(t)}을 못 찾겠어요.`);
+    S.head={type:'detached', id};
+    return `HEAD가 커밋 ${C(sh(id))}을 <b>직접</b> 가리켜요 = <b>분리된 HEAD</b>. 구경은 OK, 커밋하면 이름표가 안 따라와요.`;
+  },
+  merge(a){
+    const t=a[0]; if(!t) fail(`무엇을 끌어올지 적어 주세요. ${C('git merge 브랜치')} = 그 브랜치를 <b>여기로</b>.`);
+    const tid=resolve(t); if(!tid) fail(`${C(t)}을 못 찾겠어요.`);
+    const cur=headCommit();
+    if (isAnc(tid,cur)) return {out:'Already up to date.', x:`이미 최신. ${C(t)}의 커밋은 전부 이미 ${meName()} 안에 있어요. <b>바꾸고 싶은 쪽으로 먼저 이동</b>했는지 확인!`};
+    if (isAnc(cur,tid)){ moveMe(tid); return {out:'Fast-forward', x:`<b>빨리 감기 ▶▶</b> 새 커밋 없이 ${meName()} 이름표만 ${C(sh(tid))}까지 밀었어요.`}; }
+    const id=newCommit([cur,tid], `Merge ${t}`); moveMe(id);
+    return `합치기 커밋 ${C(sh(id))} (부모 둘). <b>움직인 건 ${meName()}뿐</b>, ${C(t)}는 제자리예요.`;
+  },
+  rebase(a){
+    const t=a[0]; if(!t) fail(`어디 위로 옮길지 적어 주세요. ${C('git rebase main')} = 나를 <b>main 위로</b>.`);
+    const tid=resolve(t); if(!tid) fail(`${C(t)}을 못 찾겠어요.`);
+    const cur=headCommit();
+    if (isAnc(cur,tid)){ moveMe(tid); return `옮길 커밋이 없어서 이름표만 ${C(sh(tid))}까지 밀었어요 (빨리 감기).`; }
+    if (isAnc(tid,cur)) return {out:'Current branch is up to date.', x:`이미 ${C(t)} 위에 있어요.`};
+    const base=ancestors(tid), chain=[]; let c=cur;
+    while (c!==undefined && !base.has(c)){ chain.push(c); c=S.commits[c].parents[0]; }
+    chain.reverse(); const copy=chain.filter(x=>S.commits[x].parents.length<2);
+    let p=tid; const map=[];
+    for (const x of copy){ const n=newCommit([p], S.commits[x].msg, x); map.push(`${C(sh(x).slice(0,4))}→${C(sh(n).slice(0,4)+'′')}`); p=n; }
+    moveMe(p);
+    return `커밋 ${copy.length}개를 ${C(t)} 위에 <b>복사해 다시 심었어요</b>: ${map.join(' ')}. 부모가 바뀌어 <b>해시가 새로</b> 생겼고, 원본은 흐린 점선으로 남아요.`;
+  },
+  reset(a){
+    let mode='--mixed'; const r=[]; for (const x of a){ if(['--soft','--mixed','--hard'].includes(x)) mode=x; else r.push(x); }
+    const t=r[0]||'HEAD', id=resolve(t); if(!id) fail(`${C(t)}을 못 찾겠어요.`);
+    const before=headCommit(); moveMe(id);
+    const m={'--soft':'--soft: 바뀐 내용은 "커밋 준비됨" 상태로 남아요.','--mixed':'--mixed(기본): 바뀐 내용은 파일에 남고 준비 상태만 풀려요.','--hard':'--hard: <b>파일까지 그 시점으로 덮어써요.</b> 커밋 안 한 작업은 사라져요.'}[mode];
+    return `${meName()} 이름표를 ${C(sh(before))} → ${C(sh(id))}로 <b>되감았어요.</b> 커밋은 안 지워졌어요. ${m}`;
+  },
+  log(){
+    const hc=headCommit(), ord=[...ancestors(hc)].sort((x,y)=>S.commits[y].order-S.commits[x].order);
+    return {out: ord.map(x=>{ const tags=[x===hc?'HEAD':'', ...Object.keys(S.branches).filter(b=>S.branches[b]===x)].filter(Boolean); return `${sh(x)} ${tags.length?'('+tags.join(', ')+') ':''}${S.commits[x].msg}`; }).join('\n'), x:'HEAD에서 부모를 따라 거슬러 간 역사예요.'};
+  },
+  status(){ return {out: S.head.type==='branch' ? `On branch ${S.head.name}` : `HEAD detached at ${sh(S.head.id)}`, x:'지금 내가 선 곳이에요.'}; },
+};
+function tokenize(s){ const o=[], re=/"([^"]*)"|'([^']*)'|(\S+)/g; let m; while((m=re.exec(s))) o.push(m[1]??m[2]??m[3]); return o; }
+const HELP = ['git commit -m "메시지"','git branch 이름 | git branch -d 이름','git switch 이름 | git switch -c 새이름','git checkout 해시|HEAD~1 | git checkout -b 새이름','git merge 이름','git rebase 이름','git reset [--soft|--hard] HEAD~1','git log | git status'].join('\n');
 
-  function newCommit(parents, msg, copyOf){
-    const id = rnd();
-    let lane;
-    const p = parents[0];
-    if (p !== undefined && S.laneTip[S.commits[p].lane] === p) lane = S.commits[p].lane;
-    else lane = S.laneTip.length;
-    S.commits[id] = {id, parents, msg, lane, order:S.order++, copyOf};
-    S.laneTip[lane] = id;
-    return id;
-  }
-
-  function ancestors(id){
-    const seen = new Set(), st=[id];
-    while (st.length){ const c = st.pop(); if (c==null || seen.has(c)) continue; seen.add(c); st.push(...S.commits[c].parents); }
-    return seen;
-  }
-  const isAnc = (a,b) => ancestors(b).has(a); // a가 b의 조상(또는 같음)인가
-
-  function reachableAll(){
-    const all = new Set();
-    for (const b in S.branches) ancestors(S.branches[b]).forEach(x=>all.add(x));
-    ancestors(headCommit()).forEach(x=>all.add(x));
-    return all;
-  }
-
-  function resolve(ref){
-    const m = ref.match(/^(.+?)((?:[~^]\d*)*)$/);
-    if (!m) return null;
-    let base = m[1], rest = m[2], id;
-    if (base === 'HEAD' || base === '@') id = headCommit();
-    else if (S.branches[base] !== undefined) id = S.branches[base];
+// 명령 실행 (기록 포함). 반환: {ok, x, out}
+function exec(line, opts={}){
+  line=line.trim(); if(!line) return null;
+  const t=tokenize(line);
+  let r={cmd:line};
+  try {
+    if (t[0]==='help'){ r.out=HELP; r.x='위치 자리에는 브랜치 이름, 해시 앞 3자리 이상, HEAD~1 을 쓸 수 있어요.'; }
+    else if (t[0]==='clear'){ termLines=[]; renderTerm(); scheduleSave(); return null; }
     else {
-      const hits = Object.keys(S.commits).filter(h => h.startsWith(base.toLowerCase()));
-      if (base.length >= 3 && hits.length === 1) id = hits[0]; else return null;
+      if (t[0]!=='git') fail(`명령은 ${C('git')}으로 시작해요.`);
+      const f=cmds[t[1]]; if(!f) fail(`${C(t[1]||'')}는 여기서 지원 안 해요. ${C('help')}를 쳐 보세요.`);
+      const snap=JSON.stringify(S); const v=f(t.slice(2)); const o=typeof v==='string'?{x:v}:v;
+      if (JSON.stringify(S)!==snap) history.push(snap);
+      used.add(t[1]); Object.assign(r,o);
     }
-    const ops = rest.match(/[~^]\d*/g) || [];
-    for (const op of ops){
-      const n = op.length>1 ? parseInt(op.slice(1)) : 1;
-      if (op[0]==='~'){ for (let i=0;i<n;i++){ id = S.commits[id].parents[0]; if (id===undefined) return null; } }
-      else { id = S.commits[id].parents[n-1]; if (id===undefined) return null; }
-    }
-    return id;
+  } catch(e){ r.err=true; r.x = e instanceof GitErr ? e.message : '내부 오류: '+e.message; if(!(e instanceof GitErr)) console.error(e); }
+  if (!opts.silent){
+    termLines.push(r); renderTerm(); renderGraph();
+    record({kind:'command', cmd:line, err:!!r.err, result:plain(r.x), out:r.out||'', head:headDesc(), lesson:L.id||'', step:L.id?L.step:-1, by:opts.by||'user'});
   }
+  return r;
+}
 
-  const short = id => id.slice(0,7);
-  const where = () => S.head.type==='branch' ? `<code>${S.head.name}</code> 브랜치` : `커밋 <code>${short(S.head.id)}</code> (분리된 HEAD)`;
+// ================= 레슨 =================
+const DIVERGE=['git switch -c feature','git commit -m "기능 A"','git commit -m "기능 B"','git switch main','git commit -m "버그 수정"'];
+const LESSONS = [
+ {id:'commit', n:1, title:'커밋 = 사진', setup:[], key:'commit = 찰칵. 메시지는 꼭 -m "…"', steps:[
+  {say:'동그라미 하나 = <b>커밋</b> 하나 = 프로젝트 전체를 그 순간 찍은 <b>사진 한 장</b>. 지금 그래프엔 사진이 한 장 있어요.'},
+  {q:'git commit -m "첫 기능" 을 치면?', c:['새 동그라미가 생기고 main은 제자리','새 동그라미가 생기고 main 이름표가 거기로 이동','아무 일도 없음'], a:1, why:'HEAD가 main에 있으면, 커밋할 때 <b>main 이름표가 새 사진으로 따라와요.</b>', run:['git commit -m "첫 기능"']},
+  {goal:'커밋을 두 번 더 해 보세요.', hint:'git commit -m "아무 메시지"', check:(b)=>chainLen(S.branches.main)>=chainLen(b.branches.main)+2},
+  {q:'친구가 git commit 로그인 이라고 쳤어요. 진짜 git에선?', c:['메시지가 "로그인"인 커밋이 생김','"로그인"이라는 파일을 찾다가 에러','브랜치 이름이 로그인으로 바뀜'], a:1, why:'-m 없이 붙인 단어는 <b>파일 이름</b>으로 읽혀요.', run:['git commit 로그인']},
+ ]},
+ {id:'branch', n:2, title:'브랜치 = 이름표', setup:['git commit -m "둘째"'], key:'branch = 이름표 붙이기. 붙이기만, 가지는 않는다.', steps:[
+  {say:'브랜치는 "가지"라는 이름과 달리, 커밋 하나에 붙인 <b>이름표</b>예요. main도 그냥 이름표 하나.'},
+  {q:'git branch feature 를 치면?', c:['새 커밋 생김 + HEAD가 feature로','새 커밋 없음 + HEAD가 feature로','새 커밋 없음 + HEAD는 main에 그대로'], a:2, why:'branch는 이름표를 <b>붙이기만</b> 해요. 이동은 따로(switch).', run:['git branch feature']},
+  {q:'이 상태에서 git commit 하면 어느 이름표가 움직일까?', c:['main','feature','둘 다'], a:0, why:'HEAD가 main에 있으니 <b>main만</b> 따라와요. feature는 제자리.', run:['git commit -m "main에서 작업"']},
+  {goal:'bugfix 라는 이름표를 직접 붙여 보세요.', hint:'git branch bugfix', check:()=>S.branches.bugfix!==undefined},
+ ]},
+ {id:'head', n:3, title:'HEAD · 이동', setup:['git commit -m "둘째"','git branch feature'], key:'숨은 주어는 HEAD. switch = 핀 옮기기, -c = 만들고(create) 이동.', steps:[
+  {say:'<b>HEAD = 지금 내가 선 곳</b>에 꽂힌 핀. 주황색 HEAD 표시가 지금 main 옆에 있죠.'},
+  {goal:'feature로 이동해 보세요.', hint:'git switch feature', check:()=>S.head.type==='branch'&&S.head.name==='feature'},
+  {q:'이제 git commit 하면?', c:['main이 따라온다','feature가 따라온다','둘 다 제자리'], a:1, why:'HEAD가 있는 이름표가 따라와요. 이제 <b>feature가 main보다 앞서요.</b>', run:['git commit -m "기능 작업"']},
+  {say:'<b>-c = create</b>. <code>git switch -c 이름</code> 은 "만들고 바로 이동"을 한 번에 해요.'},
+  {goal:'switch -c 로 fix 브랜치를 만들면서 이동해 보세요.', hint:'git switch -c fix', check:()=>S.head.type==='branch'&&S.head.name==='fix'},
+ ]},
+ {id:'merge', n:4, title:'머지 = 끌어오기', setup:DIVERGE, key:'merge X = X를 → 여기로. 움직이는 건 나.', steps:[
+  {say:'길이 두 갈래예요. main에는 "버그 수정", feature에는 "기능 A, B". <b>HEAD는 main</b>에 있어요.'},
+  {say:'<code>git merge X</code> = <b>"X를 → 지금 내가 선 곳으로 끌어온다"</b>. 바뀌는 건 내 쪽뿐이에요.'},
+  {q:'git merge feature 를 치면 어느 이름표가 움직일까?', c:['main만','feature만','둘 다'], a:0, why:'끌어오는 쪽(내 쪽 = main)만 새 <b>합치기 커밋</b>으로 가요.', run:['git merge feature']},
+  {q:'그럼 feature 이름표는 "버그 수정"을 갖고 있을까?', c:['네, 이제 합쳐졌으니까','아니요, feature는 제자리라 모른다'], a:1, why:'머지는 <b>한 방향</b>. 그래프에서 feature 이름표 위치를 보세요.'},
+ ]},
+ {id:'ff', n:5, title:'빨리 감기 ▶▶', setup:[...DIVERGE,'git merge feature'], key:'빨리 감기 = 새 커밋 없이 이름표만 앞으로. 바꿀 브랜치로 먼저 이동!', steps:[
+  {say:'지금 main은 합치기 커밋에, feature는 그 <b>뒤쪽</b>에 있어요. 갈라진 게 아니라 그냥 <b>뒤처진</b> 상태.'},
+  {say:'뒤처진 이름표를 당겨 오면 새로 합칠 게 없어요. 그래서 git은 <b>이름표만 쭉 밀어요 ▶▶</b>. 영상 빨리 감기처럼. 이걸 <b>fast-forward</b>라고 해요.'},
+  {q:'feature로 가서 git merge main 하면?', c:['합치기 커밋이 하나 더 생김','새 커밋 없이 feature가 main 위치로 이동','에러'], a:1, why:'뒤처졌을 뿐이라 <b>새 커밋이 필요 없어요.</b>'},
+  {goal:'feature를 main 위치까지 빨리 감기 해 보세요.', hint:'① git switch feature  ② git merge main', check:()=>S.branches.feature===S.branches.main&&S.head.type==='branch'&&S.head.name==='feature'},
+ ]},
+ {id:'detached', n:6, title:'분리된 HEAD', setup:['git commit -m "둘째"','git commit -m "셋째"'], key:'분리된 HEAD = 이름표 없이 커밋에 직접. 커밋할 거면 이름표부터.', steps:[
+  {say:'HEAD는 보통 이름표를 가리켜요. 그런데 <b>커밋을 직접</b> 가리킬 수도 있어요. 이걸 <b>분리된 HEAD</b>(detached)라고 해요.'},
+  {goal:'한 칸 과거 커밋으로 구경 가 보세요.', hint:'git checkout HEAD~1   (~1 = 한 칸 거슬러)', check:()=>S.head.type==='detached'},
+  {q:'여기서 커밋하고 git switch main 하면 그 커밋은?', c:['사라진다','main에 자동으로 합쳐진다','남아 있지만 이름표가 없어 길을 잃는다'], a:2, why:'커밋은 안 지워져요. 하지만 <b>가리키는 이름표가 없으면</b> 찾을 길이 없어요.'},
+  {goal:'직접 해 보세요: 커밋 하나 → main으로 돌아가기.', hint:'git commit -m "실험" → git switch main', check:()=>S.head.type==='branch'&&S.head.name==='main'&&lostCount()>0},
+  {say:'길 잃을 커밋을 지키려면, 떠나기 전에 <code>git branch 이름</code>으로 이름표를 붙이면 돼요.'},
+ ]},
+ {id:'reset', n:7, title:'reset = 되감기', setup:['git commit -m "둘째"','git commit -m "셋째"'], key:'reset = 내 이름표 되감기. 커밋은 남는다. --hard는 파일까지.', steps:[
+  {q:'main에서 git reset HEAD~1 하면 가장 최근 커밋은?', c:['완전히 지워진다','남아 있지만 아무도 안 가리킨다','하나 더 복사된다'], a:1, why:'reset은 <b>이름표 되감기</b>. 커밋은 흐린 점선으로 남아요.', run:['git reset HEAD~1']},
+  {say:'강도 세 가지: <b>--soft</b> 이름표만 · <b>--mixed</b>(기본) + 준비 상태 풀기 · <b>--hard</b> + 파일까지 덮어쓰기(위험).'},
+  {goal:'이번엔 --hard 로 한 칸 더 되감아 보세요.', hint:'git reset --hard HEAD~1', check:(b,last)=>/reset\s+.*--hard|reset\s+--hard/.test(last)&&chainLen(headCommit())<chainLen(b.branches.main)},
+ ]},
+ {id:'rebase', n:8, title:'rebase = 옮겨 심기', setup:[...DIVERGE,'git switch feature'], key:'rebase X = 나를 → X 위로 옮겨 심기. 복사본(′)이 생기고 한 줄이 된다.', steps:[
+  {say:'머지는 두 길을 <b>묶었죠</b>. rebase는 내 커밋을 떼어 <b>다른 곳 위에 다시 심어요</b>. 지금 HEAD는 feature.'},
+  {q:'git rebase main 후 feature 커밋들의 해시는?', c:['그대로','새 해시의 복사본','사라짐'], a:1, why:'부모가 바뀌면 다른 사진이에요. <b>복사본(′)</b>이 생기고 원본은 흐리게 남아요.'},
+  {goal:'feature를 main 위로 옮겨 심으세요.', hint:'git rebase main   ("나를 → main 위로")', check:()=>Object.values(S.commits).some(c=>c.copyOf)&&isAnc(S.branches.main,S.branches.feature)},
+  {q:'이제 main에서 git merge feature 하면?', c:['합치기 커밋이 생김','빨리 감기'], a:1, why:'한 줄로 펴졌으니 main은 그냥 <b>뒤처진</b> 상태예요.', run:['git switch main','git merge feature']},
+ ]},
+];
+const MAP = {commit:[90,100], branch:[250,100], head:[410,100], merge:[580,48], ff:[750,48], rebase:[915,48], detached:[580,152], reset:[750,152]};
+const EDGES = [['commit','branch'],['branch','head'],['head','merge'],['merge','ff'],['ff','rebase'],['head','detached'],['detached','reset']];
 
-  // ---------- 명령 처리 ----------
-  function tokenize(s){
-    const out=[]; const re=/"([^"]*)"|'([^']*)'|(\S+)/g; let m;
-    while ((m=re.exec(s))) out.push(m[1]??m[2]??m[3]);
-    return out;
+let L = {id:null, step:0, base:null, answered:null, ran:false};
+let progress = {};   // id -> {done, best}
+let cardStat = {};   // card id -> {box,right,wrong}
+let termLines = [];
+let tab = 'lesson';
+
+function startLesson(id){
+  const les = LESSONS.find(l=>l.id===id); if(!les) return;
+  history.push(JSON.stringify(S));
+  fresh(); les.setup.forEach(c=>exec(c,{silent:true}));
+  L = {id, step:0, base:JSON.stringify(S), answered:null, ran:false};
+  termLines.push({cmd:`# 레슨 ${les.n}: ${les.title}`, x:'그래프를 레슨 시작 상태로 바꿨어요.'});
+  tab='lesson'; renderAll(); record({kind:'lesson-start', lesson:id});
+}
+function nextStep(){
+  const les = LESSONS.find(l=>l.id===L.id);
+  L.step++; L.answered=null; L.ran=false; L.base=JSON.stringify(S);
+  if (L.step>=les.steps.length){ progress[les.id]={...(progress[les.id]||{}), done:true}; record({kind:'lesson-done', lesson:les.id}); }
+  renderAll();
+}
+function answer(i){
+  const les=LESSONS.find(l=>l.id===L.id), st=les.steps[L.step];
+  if (L.answered!==null) return;
+  L.answered=i; const ok = i===st.a;
+  record({kind:'predict', lesson:les.id, step:L.step, q:st.q, chose:st.c[i], correct:ok, answer:st.c[st.a]});
+  renderPane(); scheduleSave();
+}
+async function runDemo(){
+  const st=LESSONS.find(l=>l.id===L.id).steps[L.step]; if(!st.run||L.ran) return;
+  L.ran=true; renderPane();
+  for (const c of st.run){ exec(c,{by:'lesson'}); await new Promise(r=>setTimeout(r,550)); }
+}
+function checkGoal(lastCmd){
+  if (!L.id) return;
+  const les=LESSONS.find(l=>l.id===L.id), st=les.steps[L.step];
+  if (!st || !st.goal || L.answered==='ok') return;
+  let ok=false; try { ok = st.check(JSON.parse(L.base), lastCmd||''); } catch(e){}
+  if (ok){ L.answered='ok'; record({kind:'goal', lesson:les.id, step:L.step, goal:st.goal}); renderPane(); scheduleSave(); }
+}
+
+// ================= 암기 카드 =================
+const CARDS = [
+ {id:'c1', sit:'지금까지 바뀐 걸 "로그인 추가"라는 메모와 함께 저장', ans:/^git commit -m\s*["'].+["']$/, show:'git commit -m "로그인 추가"', mn:'찰칵 + 뒷면 메모(-m)'},
+ {id:'c2', sit:'feature 라는 이름표만 붙이기 (이동은 안 함)', ans:/^git branch feature$/, show:'git branch feature', mn:'branch = 붙이기만'},
+ {id:'c3', sit:'feature 브랜치로 이동', ans:/^git (switch|checkout) feature$/, show:'git switch feature', mn:'switch = 핀 옮기기'},
+ {id:'c4', sit:'hotfix 브랜치를 만들면서 바로 이동', ans:/^git (switch -c|checkout -b) hotfix$/, show:'git switch -c hotfix', mn:'-c = create'},
+ {id:'c5', sit:'feature의 작업을 지금 내 브랜치로 끌어오기', ans:/^git merge feature$/, show:'git merge feature', mn:'merge X = X를 → 여기로'},
+ {id:'c6', sit:'내 커밋들을 main 위로 옮겨 심기', ans:/^git rebase main$/, show:'git rebase main', mn:'rebase X = 나를 → X 위로'},
+ {id:'c7', sit:'지금 브랜치를 한 칸 과거로 되감기', ans:/^git reset (--(soft|mixed|hard) )?(HEAD~1?|HEAD\^)$/, show:'git reset HEAD~1', mn:'reset = 이름표 되감기, ~1 = 한 칸 거슬러'},
+ {id:'c8', sit:'지금 어느 브랜치에 있는지 확인', ans:/^git status$/, show:'git status', mn:'status = 지금 상태'},
+ {id:'c9', sit:'커밋 역사 훑어보기', ans:/^git log( .*)?$/, show:'git log', mn:'log = 항해 일지'},
+ {id:'c10', sit:'바로 전 커밋으로 구경 가기 (분리된 HEAD)', ans:/^git (checkout|switch --detach) (HEAD~1?|HEAD\^)$/, show:'git checkout HEAD~1', mn:'커밋으로 직접 가면 분리된 HEAD'},
+ {id:'c11', sit:'다 쓴 feature 이름표 떼기', ans:/^git branch -[dD] feature$/, show:'git branch -d feature', mn:'-d = delete'},
+ {id:'c12', sit:'main에 서 있고 feature가 앞서 있음. main을 feature까지 빨리 감기', ans:/^git merge feature$/, show:'git merge feature', mn:'뒤처진 쪽에서 merge = ▶▶'},
+];
+let card = null, cardResult = null;
+function pickCard(){
+  const w = CARDS.map(c=>{ const s=cardStat[c.id]||{box:0}; return {c, w: s.box===0?4:s.box===1?3:s.box===2?1.5:0.5}; }).filter(x=>!card||x.c.id!==card.id);
+  let r=Math.random()*w.reduce((a,b)=>a+b.w,0); for(const x of w){ r-=x.w; if(r<=0) return x.c; } return w[0].c;
+}
+function checkCard(v){
+  v=v.trim().replace(/\s+/g,' '); if(!v) return;
+  const ok=card.ans.test(v); const s=cardStat[card.id]||{box:0,right:0,wrong:0};
+  if (ok){ s.right++; s.box=Math.min(3,s.box+1); } else { s.wrong++; s.box=Math.max(0,s.box-1); }
+  cardStat[card.id]=s; cardResult={ok, v};
+  record({kind:'card', card:card.id, situation:card.sit, typed:v, correct:ok});
+  renderPane();
+}
+
+// ================= 그리기 =================
+const LANE = ['#00e5ff','#ff2bd6','#b6ff3b','#9d7bff','#ffb020','#ff7a45'];
+const lc = l => LANE[l%LANE.length];
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seen = new Set(); const tagEls = {}; let headEl = null;
+function renderGraph(){
+  const svg=document.getElementById('gsvg'), stage=document.getElementById('gstage'), wrap=document.getElementById('gwrap');
+  const reach=reachableAll();
+  const list=Object.values(S.commits).sort((a,b)=>a.order-b.order);
+  const xs=new Map(list.map((c,i)=>[c.id,i]));
+  const lanes=[...new Set(list.map(c=>c.lane))].sort((a,b)=>a-b), ly=new Map(lanes.map((l,i)=>[l,i]));
+  const DX=80, DY=104, X0=56, Y0=64;
+  const P=id=>({x:X0+xs.get(id)*DX, y:Y0+ly.get(S.commits[id].lane)*DY});
+  const W=Math.max(wrap.clientWidth, X0*2+(list.length-1)*DX+130), H=Math.max(wrap.clientHeight-4, Y0+(lanes.length-1)*DY+110);
+  stage.style.width=W+'px'; stage.style.height=H+'px';
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+  let g=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for (const c of list) for (const p of c.parents){
+    const a=P(c.id), b=P(p), dead=!reach.has(c.id), col=dead?'#2e3a4d':lc(c.parents[0]===p?c.lane:S.commits[p].lane);
+    const d = a.y===b.y ? `M${b.x},${b.y}L${a.x},${a.y}` : `M${b.x},${b.y}C${b.x+DX*.65},${b.y} ${a.x-DX*.65},${a.y} ${a.x},${a.y}`;
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="5 6"':`filter="url(#glow)"`} opacity="${dead?.9:.85}"/>`;
   }
-
-  class GitErr extends Error {}
-  const fail = msg => { throw new GitErr(msg); };
-
-  function moveHeadForward(id){
-    if (S.head.type==='branch') S.branches[S.head.name]=id; else S.head.id=id;
+  const hc=headCommit();
+  for (const c of list){
+    const {x,y}=P(c.id), dead=!reach.has(c.id), col=dead?'#3a475b':lc(c.lane), isNew=!seen.has(c.id);
+    g+=`<g class="node${isNew&&seen.size?' pop':''}" data-id="${c.id}"><title>${esc(c.msg)}${c.copyOf?' (복사본)':''}</title>`;
+    g+=`<circle cx="${x}" cy="${y}" r="14" fill="${dead?'#06080c':col}" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="4 3"':'filter="url(#glow)"'}/>`;
+    if (c.parents.length>1) g+=`<circle cx="${x}" cy="${y}" r="5" fill="#06080c"/>`;
+    if (c.id===hc) g+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#ffb020" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    g+=`<text x="${x}" y="${y-27}" text-anchor="middle" font-size="11" font-family="JetBrains Mono,IBM Plex Sans KR,monospace" fill="${dead?'#3a475b':'#7a8ba0'}">${c.id.slice(0,4)}${c.copyOf?'′':''}</text></g>`;
+    seen.add(c.id);
   }
-
-  const cmds = {
-    commit(args){
-      let msg = '커밋 ' + (S.order);
-      const mi = args.indexOf('-m'); if (mi>=0 && args[mi+1]) msg = args[mi+1];
-      if (mi<0 && args.length) fail(`진짜 git에서는 <code>git commit ${args.join(' ')}</code>의 <code>${args[0]}</code>을 <b>메시지가 아니라 파일 이름</b>으로 읽어요. 그런 파일이 없으면 에러가 나요. 메시지를 붙이려면 <code>git commit -m "${args.join(' ')}"</code>처럼 <code>-m</code>과 따옴표를 쓰세요.`);
-      const parent = headCommit();
-      const id = newCommit([parent], msg);
-      moveHeadForward(id);
-      if (S.head.type==='branch')
-        return `새 커밋 <code>${short(id)}</code>이 생겼고, 부모는 직전 커밋 <code>${short(parent)}</code>예요. HEAD가 <code>${S.head.name}</code>을 가리키고 있었기 때문에 <b><code>${S.head.name}</code> 이름표가 새 커밋으로 한 칸 따라왔습니다.</b> 다른 브랜치 이름표는 그대로예요.`;
-      return `새 커밋 <code>${short(id)}</code>이 생겼어요. 그런데 지금은 <b>분리된 HEAD</b>라서 따라온 브랜치 이름표가 없어요. HEAD만 새 커밋으로 옮겨졌습니다. 여기서 다른 곳으로 이동하면 이 커밋은 이름표 없이 길을 잃어요. 지키고 싶으면 <code>git branch 이름</code>으로 이름표를 붙이세요.`;
-    },
-    branch(args){
-      if (!args.length){
-        return {out: Object.keys(S.branches).map(b => (S.head.type==='branch'&&S.head.name===b?'* ':'  ')+b).join('\n'), html:'지금 있는 브랜치 목록이에요. <code>*</code> 표시가 HEAD가 가리키는 브랜치입니다.'};
-      }
-      if (args[0]==='-d' || args[0]==='-D'){
-        const n = args[1]; if (!n) fail('지울 브랜치 이름을 적어 주세요.');
-        if (S.branches[n]===undefined) fail(`'${n}'이라는 브랜치가 없어요.`);
-        if (S.head.type==='branch' && S.head.name===n) fail(`지금 서 있는 브랜치('${n}')는 지울 수 없어요. 먼저 다른 브랜치로 이동하세요.`);
-        const tip = S.branches[n];
-        const others = new Set(); for (const b in S.branches) if (b!==n) ancestors(S.branches[b]).forEach(x=>others.add(x)); ancestors(headCommit()).forEach(x=>others.add(x));
-        if (args[0]==='-d' && !others.has(tip)) fail(`'${n}'의 커밋이 아직 어디에도 합쳐지지 않았어요. 지우면 그 커밋들이 길을 잃습니다. 정말 지우려면 -D (대문자)를 쓰세요.`);
-        delete S.branches[n];
-        return `<code>${n}</code> 이름표를 떼어냈어요. <b>커밋은 하나도 지워지지 않았습니다.</b> 이름표만 사라졌을 뿐이에요.` + (others.has(tip)?'':' 다만 이제 그 커밋들을 가리키는 이름표가 없어서 흐리게 보여요.');
-      }
-      const name = args[0]; const at = args[1] ? resolve(args[1]) : headCommit();
-      if (name.startsWith('-')) fail(`<code>${name}</code>은 브랜치 이름이 아니라 <b>옵션</b>(명령의 동작을 바꾸는 스위치)으로 읽혀요. <code>-c</code>(만들면서 이동)는 <code>git switch -c 이름</code>에서 쓰는 옵션이에요.`);
-      if (!/^[\w\-\/.]+$/.test(name)) fail('브랜치 이름에는 영문, 숫자, - _ / . 만 쓸 수 있어요.');
-      if (S.branches[name]!==undefined) fail(`'${name}' 브랜치는 이미 있어요.`);
-      if (!at) fail(`'${args[1]}'이 어떤 커밋인지 모르겠어요.`);
-      S.branches[name]=at;
-      return `새 이름표 <code>${name}</code>을 커밋 <code>${short(at)}</code>에 붙였어요. <b>새 커밋은 생기지 않았고, HEAD도 그대로 ${where()}에 있어요.</b> 브랜치를 만드는 것과 그 브랜치로 이동하는 건 별개입니다.`;
-    },
-    checkout(args){
-      if (args[0]==='-b'){ return cmds.branch([args[1], args[2]].filter(Boolean)) + '<br>' + cmds.switch([args[1]]); }
-      const t = args[0]; if (!t) fail('어디로 이동할지 적어 주세요.');
-      if (S.branches[t]!==undefined) return cmds.switch([t]);
-      const id = resolve(t); if (!id) fail(`'${t}'이라는 브랜치나 커밋을 찾을 수 없어요.`);
-      const before = headCommit();
-      S.head = {type:'detached', id};
-      return `HEAD가 이름표가 아닌 <b>커밋 <code>${short(id)}</code>을 직접</b> 가리키게 됐어요. 이걸 <b>분리된 HEAD</b>(detached HEAD)라고 불러요. 구경하기엔 좋지만, 여기서 커밋하면 어느 브랜치도 따라오지 않아요.` + (id===before?' (그래프 위치는 같지만 이름표에서 떨어져 나온 거예요.)':'');
-    },
-    switch(args){
-      if (args[0]==='-c'){ return cmds.branch([args[1], args[2]].filter(Boolean)) + '<br>' + cmds.switch([args[1]]); }
-      if (args[0]==='--detach') return cmds.checkout([args[1]||'HEAD']);
-      const t = args[0]; if (!t) fail('이동할 브랜치 이름을 적어 주세요.');
-      if (S.branches[t]===undefined) fail(`'${t}' 브랜치가 없어요. 새로 만들면서 이동하려면 git switch -c ${t}`);
-      const wasDetached = S.head.type==='detached';
-      const lost = wasDetached && !ancestors(S.branches[t]).has(S.head.id) && !Object.values(S.branches).some(b=>ancestors(b).has(S.head.id));
-      S.head = {type:'branch', name:t};
-      return `HEAD가 이제 <code>${t}</code> 이름표를 가리켜요. 커밋도 이름표도 하나도 움직이지 않았고 <b>"내가 서 있는 곳"만 바뀌었습니다.</b> 진짜 git이라면 이때 폴더 안의 파일들이 <code>${short(S.branches[t])}</code> 시점의 모습으로 바뀌어요.` + (lost?' <br>⚠️ 방금 분리된 HEAD에서 만든 커밋은 이제 아무 이름표도 가리키지 않아 흐려졌어요.':'');
-    },
-    merge(args){
-      const t = args[0]; if (!t) fail('합칠 브랜치를 적어 주세요.');
-      const tid = resolve(t); if (!tid) fail(`'${t}'을 찾을 수 없어요.`);
-      const cur = headCommit();
-      const here = S.head.type==='branch' ? `<code>${S.head.name}</code>` : 'HEAD';
-      if (isAnc(tid, cur)) return {html:`이미 최신이에요 (Already up to date). <code>${t}</code>의 커밋은 전부 이미 ${here}의 과거에 들어 있어서 합칠 게 없어요.`, out:'Already up to date.'};
-      if (isAnc(cur, tid)){
-        moveHeadForward(tid);
-        return `<b>빨리 감기(fast-forward)</b> 머지예요. ${here}가 <code>${t}</code>보다 뒤에 있을 뿐 갈라진 적이 없어서, <b>새 커밋을 만들 필요 없이 ${here} 이름표를 <code>${short(tid)}</code>까지 앞으로 옮기기만</b> 했어요.`;
-      }
-      const msg = `Merge ${t} into ${S.head.type==='branch'?S.head.name:'HEAD'}`;
-      const id = newCommit([cur, tid], msg);
-      moveHeadForward(id);
-      return `두 갈래가 서로 다른 커밋을 갖고 있어서 <b>합치기 커밋</b> <code>${short(id)}</code>을 새로 만들었어요. 이 커밋은 <b>부모가 둘</b>(<code>${short(cur)}</code>, <code>${short(tid)}</code>)이에요. 움직인 건 ${here}뿐이고, <code>${t}</code> 이름표는 제자리에 있어요.`;
-    },
-    rebase(args){
-      const t = args[0]; if (!t) fail('어느 커밋 위로 옮겨 쌓을지 적어 주세요.');
-      const tid = resolve(t); if (!tid) fail(`'${t}'을 찾을 수 없어요.`);
-      const cur = headCommit();
-      if (isAnc(cur, tid)){ moveHeadForward(tid); return `지금 위치가 <code>${t}</code>의 과거에 있어서 옮길 커밋이 없어요. 그냥 이름표를 <code>${short(tid)}</code>까지 앞으로 옮겼어요 (빨리 감기).`; }
-      if (isAnc(tid, cur)) return {html:`이미 <code>${t}</code> 위에 쌓여 있어서 할 일이 없어요.`, out:'Current branch is up to date.'};
-      const base = ancestors(tid);
-      // 옮길 커밋: cur의 조상 중 tid의 조상이 아닌 것 (첫 부모 줄기 기준, 합치기 커밋은 건너뜀)
-      const chain=[]; let c=cur;
-      while (c!==undefined && !base.has(c)){ chain.push(c); c=S.commits[c].parents[0]; }
-      chain.reverse();
-      const toCopy = chain.filter(x=>S.commits[x].parents.length<2);
-      let p = tid; const map=[];
-      for (const x of toCopy){ const nid = newCommit([p], S.commits[x].msg, x); map.push([x,nid]); p=nid; }
-      moveHeadForward(p);
-      return `커밋 ${toCopy.length}개를 <code>${t}</code> 위에 <b>복사해서 다시 쌓았어요</b>: ` + map.map(([a,b])=>`<code>${short(a)}</code>→<code>${short(b)}</code>`).join(', ') + `. 내용은 같아도 <b>부모가 바뀌었으니 해시가 새로 생겼어요.</b> 원본 커밋은 지워지지 않고 흐린 점선으로 남아 있어요. 이름표만 새 복사본으로 옮겨진 거예요. 결과적으로 그래프가 한 줄로 곧게 펴졌습니다.` + (chain.length!==toCopy.length?' (합치기 커밋은 복사하지 않고 건너뛰었어요. 진짜 git도 기본적으로 그래요.)':'');
-    },
-    reset(args){
-      let mode='--mixed'; const rest=[];
-      for (const a of args){ if (['--soft','--mixed','--hard'].includes(a)) mode=a; else rest.push(a); }
-      const t = rest[0]||'HEAD'; const id = resolve(t); if (!id) fail(`'${t}'을 찾을 수 없어요.`);
-      const before = headCommit();
-      moveHeadForward(id);
-      const who = S.head.type==='branch' ? `<code>${S.head.name}</code> 이름표` : 'HEAD';
-      const modeTxt = {
-        '--soft':'<b>--soft</b>: 이름표만 옮기고, 그 사이 바뀐 내용은 "다음 커밋에 넣을 준비 완료"(스테이징) 상태로 남겨 둬요. 커밋을 다시 하고 싶을 때 써요.',
-        '--mixed':'<b>--mixed</b>(기본값): 이름표를 옮기고, 바뀐 내용은 파일에는 남기되 스테이징은 풀어요.',
-        '--hard':'<b>--hard</b>: 이름표를 옮기고 <b>파일 내용까지 그 시점으로 덮어써요.</b> 커밋 안 한 작업은 정말로 사라지니 조심!'
-      }[mode];
-      return `${who}를 <code>${short(before)}</code>에서 <code>${short(id)}</code>로 옮겨 붙였어요. <b>커밋은 지워지지 않았어요.</b> 다만 원래 있던 커밋들을 가리키는 이름표가 없어지면 흐리게 보입니다. (진짜 git은 이런 커밋을 한동안 보관하다가 나중에 청소해요. <code>git reflog</code>로 해시를 찾으면 되살릴 수 있어요.)<br>${modeTxt}`;
-    },
-    log(){
-      const lines=[]; let c=headCommit(); const seen=new Set(); const q=[c];
-      const ord = [...ancestors(c)].sort((a,b)=>S.commits[b].order-S.commits[a].order);
-      for (const x of ord){ const labels = Object.keys(S.branches).filter(b=>S.branches[b]===x); const h = x===headCommit()?'HEAD':''; const tag=[h,...labels].filter(Boolean).join(', '); lines.push(`${short(x)} ${tag?'('+tag+') ':''}${S.commits[x].msg}`); }
-      return {out:lines.join('\n'), html:'HEAD에서 부모를 따라 거슬러 올라가며 닿는 커밋들이에요. 다른 브랜치에만 있는 커밋은 안 보여요.'};
-    },
-    status(){
-      return {out: S.head.type==='branch' ? `On branch ${S.head.name}` : `HEAD detached at ${short(S.head.id)}`, html:`지금 ${where()}에 있어요.`};
-    },
-  };
-  cmds.co = cmds.checkout;
-
-  function help(){
-    return {out:[
-      'git commit [-m "메시지"]',
-      'git branch [이름] [위치]   /  git branch -d 이름',
-      'git switch 이름  /  git switch -c 새이름',
-      'git checkout 이름|해시|HEAD~1  /  git checkout -b 새이름',
-      'git merge 이름',
-      'git rebase 이름',
-      'git reset [--soft|--mixed|--hard] 위치',
-      'git log  /  git status',
-    ].join('\n'), html:'쓸 수 있는 명령이에요. 위치 자리에는 브랜치 이름, 해시 앞 3자리 이상, <code>HEAD~1</code> 같은 표현을 쓸 수 있어요.'};
+  svg.innerHTML=g;
+  // 이름표 (HTML, 위치가 바뀌면 미끄러지듯 이동)
+  const stack={};
+  for (const name of Object.keys(tagEls)) if (S.branches[name]===undefined){ tagEls[name].remove(); delete tagEls[name]; }
+  const names=Object.keys(S.branches).sort();
+  for (const name of names){
+    const id=S.branches[name], {x,y}=P(id); const k=stack[id]=(stack[id]||0);
+    let el=tagEls[name]; if(!el){ el=document.createElement('div'); el.className='tag'; el.style.left=x+'px'; el.style.top=(y+24)+'px'; stage.appendChild(el); tagEls[name]=el; }
+    el.textContent=name; el.style.background=lc(S.commits[id].lane); el.style.color='#04070b';
+    el.classList.toggle('cur', S.head.type==='branch'&&S.head.name===name);
+    el.style.left=x+'px'; el.style.top=(y+24+k*24)+'px'; stack[id]=k+1;
   }
+  if(!headEl){ headEl=document.createElement('div'); headEl.className='headtag'; headEl.textContent='HEAD'; stage.appendChild(headEl); }
+  const {x:hx,y:hy}=P(hc);
+  if (S.head.type==='branch'){ const t=tagEls[S.head.name]; const tw=t?t.offsetWidth:40; const k=parseFloat(t?.style.top||hy+24); headEl.textContent='◀ HEAD'; headEl.style.left=(hx+tw/2+6)+'px'; headEl.style.top=k+'px'; }
+  else { headEl.textContent='HEAD'; headEl.style.left=(hx-22)+'px'; headEl.style.top=(hy+24+(stack[hc]||0)*24)+'px'; }
+  stage.querySelectorAll('.node').forEach(n=>n.onclick=()=>{ const i=document.getElementById('cmd'); i.value = i.value.trim()? i.value.replace(/\s*$/,' ')+sh(n.dataset.id) : 'git checkout '+sh(n.dataset.id); i.focus(); });
+  const target=hx-wrap.clientWidth/2; if (hx>wrap.scrollLeft+wrap.clientWidth-80 || hx<wrap.scrollLeft+40) wrap.scrollLeft=Math.max(0,target);
+  document.getElementById('gstatus').innerHTML = S.head.type==='branch'
+    ? `HEAD → <b>${esc(S.head.name)}</b> → ${sh(hc)} “${esc(S.commits[hc].msg)}”`
+    : `HEAD → <b>${sh(hc)}</b> (분리된 HEAD)` ;
+}
 
-  function run(line, pred){
-    line = line.trim(); if (!line) return;
-    const toks = tokenize(line);
-    let entry = {cmd:line, pred};
-    try {
-      if (toks[0]==='help' || toks[0]==='?'){ Object.assign(entry, norm(help())); }
-      else if (toks[0]==='clear'){ logEntries=[]; renderLog(); scheduleSave(); return; }
-      else {
-        if (toks[0]!=='git') fail('명령은 git 으로 시작해요. 예: git commit');
-        const sub = toks[1]; const f = cmds[sub];
-        if (!f) fail(`'${sub||''}'는 이 놀이터에서 지원하지 않아요. help 를 입력해 보세요.`);
-        const snap = JSON.stringify(S);
-        const r = norm(f(toks.slice(2)));
-        if (JSON.stringify(S)!==snap) history.push(snap);
-        used.add(sub==='co'?'checkout':sub);
-        Object.assign(entry, r);
-      }
-    } catch(e){
-      if (!(e instanceof GitErr)) { console.error(e); entry.html = '앗, 놀이터 내부 오류가 났어요: '+e.message; }
-      else entry.html = e.message;
-      entry.err = true;
-    }
-    logEntries.push(entry);
-    render();
-    record({kind:'command', cmd:line, pred:pred||'', result:plain(entry.html), out:entry.out||'', err:!!entry.err, head:headDesc()});
+function renderTerm(){
+  const out=document.getElementById('out');
+  out.innerHTML = termLines.slice(-120).map(r=>`${r.cmd?`<div class="l c">${esc(r.cmd)}</div>`:''}${r.out?`<div class="l o">${esc(r.out)}</div>`:''}${r.x?`<div class="l ${r.err?'e':'x'}">${r.x}</div>`:''}`).join('');
+  out.scrollTop=out.scrollHeight;
+}
+
+function renderMap(){
+  const svg=document.getElementById('map');
+  let g='';
+  for (const [a,b] of EDGES){ const [x1,y1]=MAP[a],[x2,y2]=MAP[b]; const lit=progress[a]?.done; g+=`<path d="M${x1+62},${y1}C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2-62},${y2}" fill="none" stroke="${lit?'#b6ff3b':'#24324a'}" stroke-width="2" ${lit?'':'stroke-dasharray="4 4"'}/>`; }
+  const next = LESSONS.find(l=>!progress[l.id]?.done)?.id;
+  for (const les of LESSONS){
+    const [x,y]=MAP[les.id], done=progress[les.id]?.done, cur=L.id===les.id, rec=!cur&&les.id===next;
+    const st = done?'#b6ff3b':cur?'#00e5ff':rec?'#ff2bd6':'#2a3850';
+    g+=`<g class="mnode" data-id="${les.id}" tabindex="0" role="button" aria-label="레슨 ${les.n} ${les.title}">`;
+    g+=`<rect x="${x-62}" y="${y-24}" width="124" height="48" rx="8" fill="${cur?'rgba(0,229,255,.12)':'#0b0f16'}" stroke="${st}" stroke-width="${cur||rec?2:1.5}" ${cur?'filter="url(#mglow)"':''}/>`;
+    g+=`<text x="${x}" y="${y-5}" text-anchor="middle" font-family="JetBrains Mono,IBM Plex Sans KR,monospace" font-size="11" fill="${st==='#2a3850'?'#7a8ba0':st}">${done?'✓ ':''}${String(les.n).padStart(2,'0')}${rec?' ▸ 추천':''}</text>`;
+    g+=`<text x="${x}" y="${y+14}" text-anchor="middle" font-family="IBM Plex Sans KR,sans-serif" font-size="14" font-weight="600" fill="#d9e6f2">${les.title}</text></g>`;
   }
-  const norm = r => typeof r==='string' ? {html:r} : r;
+  svg.innerHTML=`<defs><filter id="mglow"><feGaussianBlur stdDeviation="3"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g;
+  svg.querySelectorAll('.mnode').forEach(n=>{ n.onclick=()=>startLesson(n.dataset.id); n.onkeydown=e=>{ if(e.key==='Enter') startLesson(n.dataset.id); }; });
+}
 
-  // ---------- 그리기 ----------
-  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const laneColor = l => cssVar('--lane'+(l%6));
-  const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderPane(){
+  const p=document.getElementById('pane');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===tab));
+  if (tab==='lesson') p.innerHTML=lessonHTML();
+  if (tab==='cards') p.innerHTML=cardHTML();
+  if (tab==='cheat') p.innerHTML=cheatHTML();
+  p.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>answer(+b.dataset.a));
+  p.querySelector('#next')?.addEventListener('click', nextStep);
+  p.querySelector('#demo')?.addEventListener('click', runDemo);
+  p.querySelector('#hintBtn')?.addEventListener('click', e=>{ e.target.outerHTML=`<span class="hint">힌트: <code>${esc(e.target.dataset.h)}</code></span>`; record({kind:'hint', lesson:L.id, step:L.step}); });
+  p.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>startLesson(b.dataset.go));
+  const ci=p.querySelector('#cardIn'); if (ci){ ci.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) checkCard(ci.value); }; p.querySelector('#cardOk').onclick=()=>checkCard(ci.value); setTimeout(()=>ci.focus(),0); }
+  const lc2=p.querySelector('#lessonCmd'); if (lc2){ lc2.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ const v=lc2.value; lc2.value=''; if(v.trim()){ past.push(v); pi=past.length; } exec(v); checkGoal(v); renderPane(); document.getElementById('lessonCmd')?.focus(); } }; }
+  p.querySelector('#cardNext')?.addEventListener('click', ()=>{ card=pickCard(); cardResult=null; renderPane(); });
+  renderMap();
+}
 
-  function renderGraph(){
-    const svg = document.getElementById('graph');
-    const showGhost = document.getElementById('showGhost').checked;
-    const reach = reachableAll();
-    const list = Object.values(S.commits).filter(c => showGhost || reach.has(c.id)).sort((a,b)=>a.order-b.order);
-    // 화면에 보이는 것만 기준으로 x, lane 압축
-    const xs = new Map(); list.forEach((c,i)=>xs.set(c.id,i));
-    const lanes = [...new Set(list.map(c=>c.lane))].sort((a,b)=>a-b); const ly = new Map(lanes.map((l,i)=>[l,i]));
-    const DX=84, DY=104, X0=44, Y0=48;
-    const pos = id => ({x:X0+xs.get(id)*DX, y:Y0+ly.get(S.commits[id].lane)*DY});
-    const W = X0*2 + Math.max(0,list.length-1)*DX + 120, H = Y0 + Math.max(0,lanes.length-1)*DY + 90;
-    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const ink = cssVar('--ink'), muted = cssVar('--muted'), ghost = cssVar('--ghost'), headC = cssVar('--head'), panel = cssVar('--panel');
-    let g = '';
-    // 선
-    for (const c of list){
-      for (const p of c.parents){
-        if (!xs.has(p)) continue;
-        const a = pos(c.id), b = pos(p);
-        const dead = !reach.has(c.id);
-        const col = dead ? ghost : laneColor(c.parents[0]===p ? c.lane : S.commits[p].lane);
-        let d;
-        if (a.y===b.y) d = `M${b.x},${b.y} L${a.x},${a.y}`;
-        else { const mx = b.x + DX*0.6; d = `M${b.x},${b.y} C${mx},${b.y} ${a.x-DX*0.6},${a.y} ${a.x},${a.y}`; }
-        g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="5 5"':''} opacity="${dead?.8:1}"/>`;
-      }
-    }
-    // 점
-    const hc = headCommit();
-    for (const c of list){
-      const {x,y} = pos(c.id); const dead = !reach.has(c.id);
-      const col = dead ? ghost : laneColor(c.lane);
-      g += `<g class="node" data-id="${c.id}" style="cursor:pointer"><title>${esc(c.msg)}${c.copyOf?' (복사본, 원본 '+short(c.copyOf)+')':''}</title>`;
-      g += `<circle cx="${x}" cy="${y}" r="15" fill="${dead?panel:col}" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="4 3"':''}/>`;
-      if (c.parents.length>1) g += `<circle cx="${x}" cy="${y}" r="6" fill="${panel}"/>`;
-      g += `<text x="${x}" y="${y-22}" text-anchor="middle" font-size="11" fill="${dead?ghost:muted}">${short(c.id).slice(0,4)}${c.copyOf?'′':''}</text>`;
-      const m = c.msg.length>9 ? c.msg.slice(0,9)+'…' : c.msg;
-      g += `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="0">${esc(m)}</text></g>`;
-      // 라벨
-      const labels = Object.keys(S.branches).filter(b=>S.branches[b]===c.id);
-      let ty = y + 22;
-      const headOnBranch = S.head.type==='branch';
-      for (const b of labels){
-        const isCur = headOnBranch && S.head.name===b;
-        const w = b.length*7.4 + 14;
-        g += `<rect x="${x-w/2}" y="${ty}" width="${w}" height="18" rx="4" fill="${laneColor(c.lane)}" ${isCur?`stroke="${headC}" stroke-width="2.5"`:''}/>`;
-        g += `<text x="${x}" y="${ty+13}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">${esc(b)}</text>`;
-        if (isCur){ g += `<text x="${x+w/2+4}" y="${ty+13}" font-size="11" fill="${headC}" font-weight="700">◀ HEAD</text>`; }
-        ty += 22;
-      }
-      if (!headOnBranch && c.id===hc){
-        g += `<rect x="${x-24}" y="${ty}" width="48" height="18" rx="4" fill="${headC}"/>`;
-        g += `<text x="${x}" y="${ty+13}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">HEAD</text>`;
-      }
-    }
-    svg.innerHTML = g;
-    svg.querySelectorAll('.node').forEach(n => n.addEventListener('click', () => {
-      const inp = document.getElementById('cmd'); const id = short(n.dataset.id);
-      inp.value = inp.value.trim() ? inp.value.replace(/\s*$/,' ') + id : 'git checkout ' + id; inp.focus();
-    }));
-    const wrap = document.getElementById('graphWrap'); wrap.scrollLeft = wrap.scrollWidth;
+function lessonHTML(){
+  if (!L.id){
+    const next=LESSONS.find(l=>!progress[l.id]?.done)||LESSONS[0];
+    return `<div class="lesson"><div class="kicker">자유 실습 중</div><h2>어디서 시작할까요?</h2>
+      <p class="say">위 <b>개념 지도</b>에서 아무 칸이나 눌러도 돼요. 한 레슨은 1~2분, 매 단계가 짧아요. 예측 → 확인 → 직접 쳐 보기 순서예요.</p>
+      <button class="btn go" data-go="${next.id}">레슨 ${next.n} · ${next.title} 시작 ▸</button>
+      <p class="note">레슨을 시작하면 그래프가 그 레슨의 시작 상태로 바뀌어요. 지금 그래프로 돌아오려면 "되돌리기".</p></div>`;
   }
-
-  function renderStatus(){
-    const hc = headCommit();
-    const s = S.head.type==='branch'
-      ? `HEAD → <b>${S.head.name}</b> → <b>${short(hc)}</b> (“${esc(S.commits[hc].msg)}”)`
-      : `HEAD → <b>${short(hc)}</b> (분리된 HEAD: 브랜치 이름표 없이 커밋을 직접 가리킴)`;
-    document.getElementById('status').innerHTML = '지금 위치: ' + s;
+  const les=LESSONS.find(l=>l.id===L.id), st=les.steps[L.step];
+  const dots=les.steps.map((_,i)=>`<i class="${i<L.step?'d':i===L.step?'c':''}"></i>`).join('');
+  let body='';
+  if (!st){
+    const nx=LESSONS[LESSONS.indexOf(les)+1];
+    body=`<p class="say">레슨 완료! 이 한 줄만 기억하세요.</p><div class="key"><small>// 핵심 한 줄</small>${esc(les.key)}</div>
+      <div class="row">${nx?`<button class="btn go" data-go="${nx.id}">다음: ${nx.n} · ${nx.title} ▸</button>`:'<span class="hint">모든 레슨을 끝냈어요. 암기 카드로 복습해 보세요.</span>'}<button class="btn" data-go="${les.id}">다시 하기</button></div>`;
+  } else if (st.say){
+    body=`<p class="say">${st.say}</p><button class="btn go" id="next">다음 ▸</button>`;
+  } else if (st.q){
+    const ans=L.answered;
+    body=`<p class="q">예측: ${esc(st.q)}</p>`+st.c.map((c,i)=>`<button class="choice ${ans!==null?(i===st.a?'right':i===ans?'wrong':''):''}" data-a="${i}" ${ans!==null?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(c)}</button>`).join('');
+    if (ans!==null){
+      body+=`<div class="why ${ans===st.a?'':'no'}">${ans===st.a?'<b>정답!</b> ':'<b style="color:var(--red)">아쉬워요.</b> '}${st.why}</div>`;
+      body+= st.run && !L.ran ? `<div class="row"><button class="btn go" id="demo">실행해서 확인 ▸</button></div>` : `<div class="row"><button class="btn go" id="next">다음 ▸</button></div>`;
+    } else body+=`<p class="hint">먼저 골라 보세요. 틀려도 그게 기록돼서 나중에 복습 재료가 돼요.</p>`;
+  } else if (st.goal){
+    const ok=L.answered==='ok';
+    body=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'✓ 성공':'// 미션: 터미널에 직접 입력'}</span>${esc(st.goal)}</div>`+
+      (ok?`<button class="btn go" id="next">다음 ▸</button>`:`<div class="prompt inl"><span>❯</span><input id="lessonCmd" placeholder="여기나 아래 터미널에 입력" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="row"><button class="btn" id="hintBtn" data-h="${esc(st.hint)}">힌트 보기</button></div>`);
   }
+  return `<div class="lesson"><div class="kicker">레슨 ${les.n} / ${LESSONS.length}</div><h2>${les.title}</h2><div class="steps">${dots}</div>${body}</div>`;
+}
 
-  function renderLog(){
-    const el = document.getElementById('log');
-    el.innerHTML = logEntries.map(e => `<div class="entry ${e.err?'err':''}"><div class="cmd">$ ${esc(e.cmd)}</div>${e.pred?`<div class="pred">내 예측: ${esc(e.pred)}</div>`:''}${e.out?`<div class="out">${esc(e.out)}</div>`:''}<p>${e.html||''}</p></div>`).reverse().join('');
-  }
+function cardHTML(){
+  if (!card) card=pickCard();
+  const cnt=[0,0,0,0]; CARDS.forEach(c=>cnt[(cardStat[c.id]||{box:0}).box]++);
+  let h=`<div class="boxes"><span>처음 <b>${cnt[0]}</b></span><span>헷갈림 <b>${cnt[1]}</b></span><span>앎 <b>${cnt[2]}</b></span><span>완벽 <b>${cnt[3]}</b></span></div>`;
+  h+=`<div class="card"><div class="kicker mono" style="color:var(--mag);font-size:12px">// 이럴 땐 뭐라고 칠까?</div><div class="sit">${esc(card.sit)}</div>`;
+  if (!cardResult) h+=`<input id="cardIn" placeholder="git …" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="btn go" id="cardOk">확인</button><span class="hint">틀린 카드는 더 자주 나와요.</span></div>`;
+  else h+=`<div class="why ${cardResult.ok?'':'no'}">${cardResult.ok?'<b>정답!</b>':'<b style="color:var(--red)">다시 보기</b>'} 내 입력: <code>${esc(cardResult.v)}</code><br>정답: <code>${esc(card.show)}</code><br>암기: <b>${esc(card.mn)}</b></div><button class="btn go" id="cardNext">다음 카드 ▸</button>`;
+  return h+`</div>`;
+}
 
-  // ---------- 미션 ----------
-  const missions = [
-    {t:'커밋을 두 번 해서 main이 따라오는 걸 보기', h:'git commit 두 번', ok:()=>{ let n=0,c=S.branches.main; while(c){n++; c=S.commits[c].parents[0];} return n>=3; }},
-    {t:'feature 브랜치를 만들고 그쪽으로 이동하기', h:'git branch → git switch, 또는 git switch -c', ok:()=>S.branches.feature!==undefined && S.head.type==='branch' && S.head.name==='feature'},
-    {t:'feature에서 커밋해서 main보다 앞서게 하기', h:'main 이름표는 어디 있을까?', ok:()=>S.branches.feature && S.branches.main && S.branches.feature!==S.branches.main && isAnc(S.branches.main, S.branches.feature)},
-    {t:'main으로 돌아가 커밋해서 길을 두 갈래로 만들기', h:'갈라진(diverged) 상태', ok:()=>S.branches.feature && S.branches.main && !isAnc(S.branches.main,S.branches.feature) && !isAnc(S.branches.feature,S.branches.main)},
-    {t:'main에서 feature를 머지해 부모가 둘인 커밋 만들기', h:'git merge feature', ok:()=>Object.values(S.commits).some(c=>c.parents.length===2)},
-    {t:'빨리 감기(fast-forward) 머지 일으키기', h:'갈라지지 않은 두 브랜치를 머지', ok:()=>logEntries.some(e=>!e.err && /빨리 감기\(fast-forward\)/.test(e.html||'') && /merge/.test(e.cmd))},
-    {t:'분리된 HEAD 상태 만들어 보기', h:'git checkout 해시 또는 HEAD~1', ok:()=>used.has('checkout') && logEntries.some(e=>/분리된 HEAD<\/b>\(detached/.test(e.html||''))},
-    {t:'분리된 HEAD에서 커밋하고 떠나서 커밋을 "잃어버리기"', h:'흐린 점선 커밋이 생기면 성공', ok:()=>logEntries.some(e=>/길을 잃은|흐려졌어요/.test(e.html||'') && /switch|checkout/.test(e.cmd))},
-    {t:'reset으로 브랜치를 과거로 옮기기', h:'git reset HEAD~1', ok:()=>used.has('reset') && Object.values(S.commits).some(c=>!reachableAll().has(c.id))},
-    {t:'rebase로 갈라진 길을 한 줄로 펴기', h:'feature에서 git rebase main', ok:()=>Object.values(S.commits).some(c=>c.copyOf)},
+function cheatHTML(){
+  const rows=[
+    ['commit -m "…"','찰칵','사진 찍고 뒷면에 메모(-m). -m 없으면 파일 이름으로 읽힘'],
+    ['branch 이름','이름표 붙이기','붙이기만, 가지는 않음'],
+    ['switch 이름','핀 옮기기','HEAD(내 위치)만 이동'],
+    ['switch -c 이름','만들고 이동','-c = create'],
+    ['checkout 해시','직접 가기','커밋에 직접 서면 분리된 HEAD'],
+    ['merge X','X를 → 여기로','움직이는 건 나. 뒤처졌으면 ▶▶ 빨리 감기'],
+    ['rebase X','나를 → X 위로','복사본(′) 생김, 그래프가 한 줄'],
+    ['reset HEAD~1','이름표 되감기','커밋은 남음. --hard는 파일까지'],
+    ['HEAD~1','한 칸 거슬러','~2 = 두 칸'],
+    ['log / status','역사 / 지금 위치','헷갈리면 일단 status'],
   ];
-  function renderMissions(){
-    document.getElementById('missions').innerHTML = missions.map((m,i)=>{ let d=false; try{d=!!m.ok();}catch(e){} if (d && !m.done){ m.done = true; if (booted) record({kind:'mission', mission:i+1, title:m.t}); } return `<div class="mission ${m.done?'done':''}"><span class="box"></span><div><div class="t">${i+1}. ${m.t}</div><div class="h">힌트: ${m.h}</div></div></div>`; }).join('');
-  }
+  return `<div class="cheat"><div class="key"><small>// 문장 공식</small>git [동사] [대상] → 주어는 언제나 HEAD</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="mn">${esc(r[1])}</span><div class="an">${esc(r[2])}</div></td></tr>`).join('')}</table>
+  <p class="note">이 놀이터엔 실제 파일, 스테이징(git add), 원격 저장소(push/pull), 충돌이 없어요. 오직 그래프와 이름표만 봐요.</p></div>`;
+}
 
-  function render(){ renderGraph(); renderStatus(); renderLog(); renderMissions(); }
+function renderAll(){ renderGraph(); renderTerm(); renderPane(); scheduleSave(); }
 
-  // ---------- 이벤트 ----------
-  const chipList = ['git commit','git branch feature','git switch feature','git switch main','git switch -c fix','git merge feature','git rebase main','git checkout HEAD~1','git reset HEAD~1','git log','help'];
-  document.getElementById('chips').innerHTML = chipList.map(c=>`<button data-c="${c}">${c}</button>`).join('');
-  document.getElementById('chips').addEventListener('click', e => { const c = e.target.dataset.c; if (c){ const i=document.getElementById('cmd'); i.value=c; i.focus(); } });
-  const go = () => { const i=document.getElementById('cmd'), p=document.getElementById('pred'); run(i.value, p.value.trim()); i.value=''; p.value=''; i.focus(); };
-  document.getElementById('run').onclick = go;
-  document.getElementById('cmd').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) go(); });
-  document.getElementById('pred').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) document.getElementById('cmd').focus(); });
-  document.getElementById('undo').onclick = () => { if (history.length){ S = JSON.parse(history.pop()); logEntries.push({cmd:'(되돌리기)', html:'바로 전 명령 이전 상태로 돌아갔어요.'}); render(); record({kind:'undo', head:headDesc()}); } };
-  document.getElementById('resetAll').onclick = () => { fresh(); history=[]; logEntries=[]; used.clear(); missions.forEach(m=>m.done=false); render(); startLog(); record({kind:'reset-all'}); };
-  document.getElementById('showGhost').onchange = renderGraph;
-  document.getElementById('copyLog').onclick = () => {
-    const txt = logEntries.map(e=>`$ ${e.cmd}${e.pred?`\n  내 예측: ${e.pred}`:''}\n  결과: ${(e.html||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'')}`).join('\n\n');
-    navigator.clipboard?.writeText(txt).then(()=>{ document.getElementById('copyLog').textContent='복사됨!'; setTimeout(()=>document.getElementById('copyLog').textContent='기록 복사',1200); }).catch(()=>{});
-  };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderGraph);
+// ================= 저장 =================
+let db=null, booted=false, saveTimer=null, saving=Promise.resolve();
+const LS='git-playground-v2', DOC='state/v2';
+const plain = h => String(h||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'');
+const headDesc = () => S.head.type==='branch' ? `${S.head.name}@${sh(headCommit())}` : `detached@${sh(headCommit())}`;
+const info = h => { document.getElementById('saveInfo').innerHTML=h; };
+function snapshot(){ return {S:JSON.stringify(S), history:JSON.stringify(history.slice(-15)), term:JSON.stringify(termLines.slice(-80)), L:JSON.stringify(L), progress:JSON.stringify(progress), cards:JSON.stringify(cardStat), savedAt:new Date().toISOString()}; }
+function restore(d){ try { S=JSON.parse(d.S); history=JSON.parse(d.history||'[]'); termLines=JSON.parse(d.term||'[]'); L=JSON.parse(d.L||'{}'); if(!L||!('id' in L)) L={id:null,step:0,base:null,answered:null,ran:false}; progress=JSON.parse(d.progress||'{}'); cardStat=JSON.parse(d.cards||'{}'); return true; } catch(e){ return false; } }
+function scheduleSave(){
+  if (!booted) return; clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{ const snap=snapshot();
+    if (db) saving=saving.then(()=>db.doc(DOC).set(snap)).then(()=>info('<b>●</b> 자동 저장됨')).catch(()=>info('저장 실패 · 닫으면 사라질 수 있어요'));
+    else { try{ localStorage.setItem(LS, JSON.stringify(snap)); info('<b>●</b> 이 브라우저에 저장됨'); }catch(e){ info('저장할 곳이 없어요'); } }
+  }, 500);
+}
+function record(ev){ if(!booted) return; ev.at=new Date().toISOString(); ev.v=2; if(db) db.collection('events').add(ev).catch(()=>{}); scheduleSave(); }
 
-  // ---------- 저장 ----------
-  // 진행 상태(그래프, 기록, 미션)는 state/current 문서 하나에, 입력 하나하나는 events 모음에 쌓아요.
-  // claude.ai에서 열면 서버(db)에, 파일로 직접 열면 이 브라우저(localStorage)에 저장돼요.
-  let db = null, booted = false, saveTimer = null, saving = Promise.resolve();
-  const LS = 'git-playground-v1';
-  const plain = h => String(h||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'');
-  const headDesc = () => S.head.type==='branch' ? `${S.head.name}@${short(headCommit())}` : `detached@${short(headCommit())}`;
-  const info = t => { document.getElementById('saveInfo').textContent = t; };
-  function snapshot(){
-    return { S: JSON.stringify(S), history: JSON.stringify(history.slice(-15)), log: JSON.stringify(logEntries.slice(-150)),
-      used: [...used], done: missions.map(m=>!!m.done), savedAt: new Date().toISOString() };
-  }
-  function restore(d){
-    try {
-      S = JSON.parse(d.S); history = JSON.parse(d.history||'[]'); logEntries = JSON.parse(d.log||'[]');
-      used.clear(); (d.used||[]).forEach(u=>used.add(u)); (d.done||[]).forEach((v,i)=>{ if (missions[i]) missions[i].done = !!v; });
-      return true;
-    } catch(e){ return false; }
-  }
-  function scheduleSave(){
-    if (!booted) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const snap = snapshot();
-      if (db){
-        saving = saving.then(() => db.doc('state/current').set(snap))
-          .then(() => info('저장됨 · 다음에 열어도 이어서 할 수 있어요'))
-          .catch(() => info('저장 실패 · 화면은 그대로 쓸 수 있지만 닫으면 사라질 수 있어요'));
-      } else {
-        try { localStorage.setItem(LS, JSON.stringify(snap)); info('이 브라우저에 저장됨'); } catch(e){ info('저장할 곳이 없어요 · 닫으면 처음부터 시작해요'); }
-      }
-    }, 500);
-  }
-  function record(ev){
-    if (!booted) return;
-    ev.at = new Date().toISOString();
-    if (db) db.collection('events').add(ev).catch(()=>{});
-    scheduleSave();
-  }
-  function startLog(){
-    logEntries.push({cmd:'(시작)', html:'저장소에 커밋이 하나 있고, <code>main</code> 이름표가 그 커밋을, HEAD가 <code>main</code>을 가리키고 있어요. 오른쪽 미션 1번부터 해 보세요. 실행 전에 위 칸에 예측을 적어 두면 나중에 비교할 수 있어요.'});
-    renderLog();
-  }
+// ================= 이벤트 =================
+const CHIPS=['git commit -m "작업"','git branch feature','git switch feature','git switch main','git switch -c fix','git merge feature','git rebase main','git checkout HEAD~1','git reset HEAD~1','git status','help'];
+document.getElementById('chips').innerHTML=CHIPS.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('');
+document.getElementById('chips').onclick=e=>{ const c=e.target.dataset.c; if(c){ const i=document.getElementById('cmd'); i.value=c; i.focus(); } };
+const cmdIn=document.getElementById('cmd'); const past=[]; let pi=0;
+cmdIn.addEventListener('keydown', e=>{
+  if (e.key==='Enter' && !e.isComposing){ const v=cmdIn.value; cmdIn.value=''; if(v.trim()){ past.push(v); pi=past.length; } exec(v); checkGoal(v); renderPane(); }
+  else if (e.key==='ArrowUp' && past.length){ pi=Math.max(0,pi-1); cmdIn.value=past[pi]; e.preventDefault(); }
+  else if (e.key==='ArrowDown' && past.length){ pi=Math.min(past.length,pi+1); cmdIn.value=past[pi]||''; e.preventDefault(); }
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; renderPane(); });
+document.getElementById('undo').onclick=()=>{ if(history.length){ S=JSON.parse(history.pop()); termLines.push({cmd:'# 되돌리기', x:'바로 전 상태로 돌아갔어요.'}); renderAll(); record({kind:'undo', head:headDesc()}); } };
+document.getElementById('sandbox').onclick=()=>{ history.push(JSON.stringify(S)); fresh(); L={id:null,step:0,base:null,answered:null,ran:false}; termLines.push({cmd:'# 자유 실습', x:'새 저장소에서 시작해요. 아무 명령이나 쳐 보세요.'}); renderAll(); record({kind:'sandbox'}); };
+let rz; new ResizeObserver(()=>{ clearTimeout(rz); rz=setTimeout(renderGraph,80); }).observe(document.getElementById('gwrap'));
 
-  fresh(); render(); startLog();
-
-  (async () => {
-    let saved = null;
-    try { db = window.claude?.use ? await window.claude.use('db') : null; } catch(e){ db = null; }
-    if (db){
-      try {
-        const timeout = new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), 10000));
-        const snap = await Promise.race([db.doc('state/current').get(), timeout]);
-        if (snap.exists) saved = snap.data();
-      } catch(e){ db = null; }
-    }
-    if (!db){ try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e){ saved = null; } }
-    if (saved && restore(saved)){
-      logEntries.push({cmd:'(이어서)', html:`지난번 상태를 불러왔어요 (마지막 저장 ${new Date(saved.savedAt).toLocaleString('ko-KR')}).`});
-    }
-    render();
-    booted = true;
-    info(db ? '자동 저장 켜짐 · 입력, 예측, 틀린 것까지 기록돼요' : '이 브라우저에만 자동 저장돼요');
-    record({kind:'open', resumed: !!saved});
-  })();
+fresh();
+termLines.push({cmd:'# 시작', x:'위 개념 지도에서 레슨을 고르거나, 여기에 바로 git 명령을 쳐 보세요. ↑ 키로 이전 명령을 불러올 수 있어요.'});
+renderGraph(); renderTerm(); renderPane();
+(async()=>{
+  let saved=null;
+  try { db = window.claude?.use ? await window.claude.use('db') : null; } catch(e){ db=null; }
+  if (db){ try { const t=new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000)); const s=await Promise.race([db.doc(DOC).get(),t]); if(s.exists) saved=s.data(); } catch(e){ db=null; } }
+  if (!db){ try{ saved=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ saved=null; } }
+  if (saved && restore(saved)) termLines.push({cmd:'# 이어서', x:`지난 상태를 불러왔어요 (${new Date(saved.savedAt).toLocaleString('ko-KR')}).`});
+  booted=true; renderAll();
+  info(db?'<b>●</b> 자동 저장 켜짐 · 입력, 예측, 틀린 것까지 기록':'<b>●</b> 이 브라우저에만 저장');
+  record({kind:'open', resumed:!!saved});
 })();
+}
 </script>
 </body>
 </html>
