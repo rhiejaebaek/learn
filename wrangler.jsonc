@@ -1,0 +1,18 @@
+// Cloudflare 배포 설정. GitHub Action(.github/workflows/deploy.yml)이 main에 push될 때마다 이걸로 배포해요.
+{
+  "name": "learn",
+  "main": "deploy/worker.js",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // learn.rhiejaebaek.xyz 를 이 Worker에 붙여요. DNS 기록은 배포할 때 Cloudflare가 알아서 만들어요.
+  "routes": [
+    { "pattern": "learn.rhiejaebaek.xyz", "custom_domain": true }
+    // rhiejaebaek.xyz/learn 으로도 열려면 아래 줄의 주석을 풀어요 (개인 사이트 설정 확인 후).
+    // , { "pattern": "rhiejaebaek.xyz/learn*", "zone_name": "rhiejaebaek.xyz" }
+  ]
+}

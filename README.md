@@ -22,6 +22,11 @@ learn/
 └── quant/              ← 영역: 퀀트 (risk-return/ portfolio/ strategy/)
 ```
 
+## 배포
+
+- `main`에 머지되면 GitHub Action(`.github/workflows/deploy.yml`)이 Cloudflare에 올려요 → `learn.rhiejaebaek.xyz` (설정: `wrangler.jsonc`).
+- GitHub Pages 주소(`rhiejaebaek.github.io/learn`)도 그대로 열려요.
+
 ## 규칙
 
 1. **영역 → 주제 → 개념** 순서로 폴더와 노트를 만들어요. 주제 폴더 이름은 날짜가 아니라 주제 이름.
