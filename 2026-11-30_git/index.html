@@ -85,6 +85,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
         </div>
       </div>
       <p class="status" id="status"></p>
+      <p class="status" id="saveInfo">저장 상태 확인 중…</p>
       <div id="graphWrap" style="margin-top:8px"><svg id="graph"></svg></div>
       <p class="legend">● 동그라미 = 커밋(저장 시점 하나) · 색 상자 = 브랜치(커밋을 가리키는 이름표) · 주황 <b>HEAD</b> = "지금 내가 서 있는 곳" · 흐린 점선 커밋 = 어떤 이름표도 가리키지 않아 길을 잃은 커밋. 커밋을 누르면 해시가 입력창에 들어가요.</p>
     </section>
@@ -343,7 +344,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
     let entry = {cmd:line, pred};
     try {
       if (toks[0]==='help' || toks[0]==='?'){ Object.assign(entry, norm(help())); }
-      else if (toks[0]==='clear'){ logEntries=[]; renderLog(); return; }
+      else if (toks[0]==='clear'){ logEntries=[]; renderLog(); scheduleSave(); return; }
       else {
         if (toks[0]!=='git') fail('명령은 git 으로 시작해요. 예: git commit');
         const sub = toks[1]; const f = cmds[sub];
@@ -361,6 +362,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
     }
     logEntries.push(entry);
     render();
+    record({kind:'command', cmd:line, pred:pred||'', result:plain(entry.html), out:entry.out||'', err:!!entry.err, head:headDesc()});
   }
   const norm = r => typeof r==='string' ? {html:r} : r;
 
@@ -459,7 +461,7 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
     {t:'rebase로 갈라진 길을 한 줄로 펴기', h:'feature에서 git rebase main', ok:()=>Object.values(S.commits).some(c=>c.copyOf)},
   ];
   function renderMissions(){
-    document.getElementById('missions').innerHTML = missions.map((m,i)=>{ let d=false; try{d=!!m.ok();}catch(e){} m.done = m.done || d; return `<div class="mission ${m.done?'done':''}"><span class="box"></span><div><div class="t">${i+1}. ${m.t}</div><div class="h">힌트: ${m.h}</div></div></div>`; }).join('');
+    document.getElementById('missions').innerHTML = missions.map((m,i)=>{ let d=false; try{d=!!m.ok();}catch(e){} if (d && !m.done){ m.done = true; if (booted) record({kind:'mission', mission:i+1, title:m.t}); } return `<div class="mission ${m.done?'done':''}"><span class="box"></span><div><div class="t">${i+1}. ${m.t}</div><div class="h">힌트: ${m.h}</div></div></div>`; }).join('');
   }
 
   function render(){ renderGraph(); renderStatus(); renderLog(); renderMissions(); }
@@ -472,8 +474,8 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
   document.getElementById('run').onclick = go;
   document.getElementById('cmd').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) go(); });
   document.getElementById('pred').addEventListener('keydown', e => { if (e.key==='Enter' && !e.isComposing) document.getElementById('cmd').focus(); });
-  document.getElementById('undo').onclick = () => { if (history.length){ S = JSON.parse(history.pop()); logEntries.push({cmd:'(되돌리기)', html:'바로 전 명령 이전 상태로 돌아갔어요.'}); render(); } };
-  document.getElementById('resetAll').onclick = () => { fresh(); history=[]; logEntries=[]; used.clear(); missions.forEach(m=>m.done=false); render(); };
+  document.getElementById('undo').onclick = () => { if (history.length){ S = JSON.parse(history.pop()); logEntries.push({cmd:'(되돌리기)', html:'바로 전 명령 이전 상태로 돌아갔어요.'}); render(); record({kind:'undo', head:headDesc()}); } };
+  document.getElementById('resetAll').onclick = () => { fresh(); history=[]; logEntries=[]; used.clear(); missions.forEach(m=>m.done=false); render(); startLog(); record({kind:'reset-all'}); };
   document.getElementById('showGhost').onchange = renderGraph;
   document.getElementById('copyLog').onclick = () => {
     const txt = logEntries.map(e=>`$ ${e.cmd}${e.pred?`\n  내 예측: ${e.pred}`:''}\n  결과: ${(e.html||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'')}`).join('\n\n');
@@ -481,9 +483,71 @@ label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:cen
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderGraph);
 
-  fresh(); render();
-  logEntries.push({cmd:'(시작)', html:'저장소에 커밋이 하나 있고, <code>main</code> 이름표가 그 커밋을, HEAD가 <code>main</code>을 가리키고 있어요. 오른쪽 미션 1번부터 해 보세요. 실행 전에 위 칸에 예측을 적어 두면 나중에 비교할 수 있어요.'});
-  renderLog();
+  // ---------- 저장 ----------
+  // 진행 상태(그래프, 기록, 미션)는 state/current 문서 하나에, 입력 하나하나는 events 모음에 쌓아요.
+  // claude.ai에서 열면 서버(db)에, 파일로 직접 열면 이 브라우저(localStorage)에 저장돼요.
+  let db = null, booted = false, saveTimer = null, saving = Promise.resolve();
+  const LS = 'git-playground-v1';
+  const plain = h => String(h||'').replace(/<br>/g,' ').replace(/<[^>]+>/g,'');
+  const headDesc = () => S.head.type==='branch' ? `${S.head.name}@${short(headCommit())}` : `detached@${short(headCommit())}`;
+  const info = t => { document.getElementById('saveInfo').textContent = t; };
+  function snapshot(){
+    return { S: JSON.stringify(S), history: JSON.stringify(history.slice(-15)), log: JSON.stringify(logEntries.slice(-150)),
+      used: [...used], done: missions.map(m=>!!m.done), savedAt: new Date().toISOString() };
+  }
+  function restore(d){
+    try {
+      S = JSON.parse(d.S); history = JSON.parse(d.history||'[]'); logEntries = JSON.parse(d.log||'[]');
+      used.clear(); (d.used||[]).forEach(u=>used.add(u)); (d.done||[]).forEach((v,i)=>{ if (missions[i]) missions[i].done = !!v; });
+      return true;
+    } catch(e){ return false; }
+  }
+  function scheduleSave(){
+    if (!booted) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const snap = snapshot();
+      if (db){
+        saving = saving.then(() => db.doc('state/current').set(snap))
+          .then(() => info('저장됨 · 다음에 열어도 이어서 할 수 있어요'))
+          .catch(() => info('저장 실패 · 화면은 그대로 쓸 수 있지만 닫으면 사라질 수 있어요'));
+      } else {
+        try { localStorage.setItem(LS, JSON.stringify(snap)); info('이 브라우저에 저장됨'); } catch(e){ info('저장할 곳이 없어요 · 닫으면 처음부터 시작해요'); }
+      }
+    }, 500);
+  }
+  function record(ev){
+    if (!booted) return;
+    ev.at = new Date().toISOString();
+    if (db) db.collection('events').add(ev).catch(()=>{});
+    scheduleSave();
+  }
+  function startLog(){
+    logEntries.push({cmd:'(시작)', html:'저장소에 커밋이 하나 있고, <code>main</code> 이름표가 그 커밋을, HEAD가 <code>main</code>을 가리키고 있어요. 오른쪽 미션 1번부터 해 보세요. 실행 전에 위 칸에 예측을 적어 두면 나중에 비교할 수 있어요.'});
+    renderLog();
+  }
+
+  fresh(); render(); startLog();
+
+  (async () => {
+    let saved = null;
+    try { db = window.claude?.use ? await window.claude.use('db') : null; } catch(e){ db = null; }
+    if (db){
+      try {
+        const timeout = new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), 10000));
+        const snap = await Promise.race([db.doc('state/current').get(), timeout]);
+        if (snap.exists) saved = snap.data();
+      } catch(e){ db = null; }
+    }
+    if (!db){ try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e){ saved = null; } }
+    if (saved && restore(saved)){
+      logEntries.push({cmd:'(이어서)', html:`지난번 상태를 불러왔어요 (마지막 저장 ${new Date(saved.savedAt).toLocaleString('ko-KR')}).`});
+    }
+    render();
+    booted = true;
+    info(db ? '자동 저장 켜짐 · 입력, 예측, 틀린 것까지 기록돼요' : '이 브라우저에만 자동 저장돼요');
+    record({kind:'open', resumed: !!saved});
+  })();
 })();
 </script>
 </body>
