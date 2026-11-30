@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>확률 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, loud: a hacker's lab terminal
+   IDEA a probability lab: predict first, then throw the dice a thousand times and watch reality agree (or not)
+   PICTURE live charts: dice grid, histograms with ghost theory marks, running average converging, wealth paths
+   COLOUR near-black ground, magenta (math area) lead, cyan for data, lime for success/theory, amber for "you"
+   TYPE JetBrains Mono (titles, numbers) + IBM Plex Sans KR (explanations)
+   LAYOUT concept map band on top; lab + console left, lesson/cards right; phone: map, lesson, lab, console */
+:root{color-scheme:dark;--bg:#06080c;--bg2:#0b0f16;--panel:#0d121b;--line:#1c2635;--ink:#d9e6f2;--muted:#7a8ba0;--cyan:#00e5ff;--mag:#ff2bd6;--lime:#b6ff3b;--amber:#ffb020;--red:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.mono,code,input,button{font-family:"JetBrains Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:22px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#160a1c,transparent)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font:800 clamp(26px,4vw,40px)/1.05 "JetBrains Mono","IBM Plex Sans KR",monospace;letter-spacing:-.02em;color:var(--mag);text-shadow:0 0 18px rgba(255,43,214,.45)}
+h1 span{color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+.sub a{color:var(--cyan)}
+#saveInfo{font-size:12px;color:var(--muted)}
+#saveInfo b{color:var(--lime)}
+#mapWrap{overflow-x:auto;margin-top:12px;padding-bottom:4px}
+#map{display:block;min-width:760px;width:100%;height:auto}
+.mnode{cursor:pointer}
+.mnode:hover rect,.mnode:focus rect{stroke:var(--ink)}
+.mnode:focus{outline:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding-block:16px 40px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#side{order:-1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
+.ph .dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#283244}
+.ph .dots i:nth-child(1){background:var(--red)}.ph .dots i:nth-child(2){background:var(--amber)}.ph .dots i:nth-child(3){background:var(--lime)}
+#labFig{background:radial-gradient(circle at 20% 0%,rgba(255,43,214,.06),transparent 50%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),var(--bg);padding:8px 0}
+#labSvg{display:block;width:100%;height:auto}
+#labStat{padding:8px 12px;border-top:1px solid var(--line);font:13px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
+#labStat b{color:var(--amber)}#labStat i{font-style:normal;color:var(--lime)}
+#labCtl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+#labCtl label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex:1 1 220px}
+#labCtl input[type=range]{flex:1;accent-color:var(--mag);min-height:32px}
+#labCtl output{font:700 13px "JetBrains Mono",monospace;color:var(--ink);min-width:58px;text-align:right}
+.btn{padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font-size:13px;min-height:40px}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.go{background:var(--mag);border-color:var(--mag);color:#06080c;font-weight:800}
+.btn.go:hover{color:#06080c;box-shadow:0 0 16px rgba(255,43,214,.6)}
+.btn.on{border-color:var(--lime);color:var(--lime)}
+.btn[disabled]{opacity:.4;cursor:default}
+#con{margin-top:16px}
+#out{height:170px;overflow:auto;padding:10px 12px;font:13px/1.55 "JetBrains Mono","IBM Plex Sans KR",monospace;background:#04060a}
+#out .l{white-space:pre-wrap;overflow-wrap:anywhere;color:#9fb0c3}
+#out .l::before{content:"❯ ";color:var(--mag)}
+#out .l b{color:var(--lime);font-weight:600}
+#side{display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg2)}
+.tabs button{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font:600 13px "JetBrains Mono","IBM Plex Sans KR",monospace;cursor:pointer;border-bottom:2px solid transparent;min-height:44px}
+.tabs button.on{color:var(--mag);border-bottom-color:var(--mag)}
+.pane{padding:16px}
+.lesson h2{margin:0;font:800 20px/1.25 "JetBrains Mono","IBM Plex Sans KR",monospace}
+.kicker{font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag)}
+.lv{font:800 10px "JetBrains Mono","IBM Plex Sans KR",monospace;padding:1px 6px;border-radius:4px;margin-left:6px;color:#06080c;vertical-align:2px}
+.lv1{background:var(--lime)}.lv2{background:var(--cyan)}.lv3{background:var(--mag)}
+.steps{display:flex;gap:4px;margin:10px 0 14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:#1f2a3a}
+.steps i.d{background:var(--lime)}.steps i.c{background:var(--mag);box-shadow:0 0 8px var(--mag)}
+.say{font-size:16px;line-height:1.7;margin:0 0 14px}
+.say b,.why b{color:var(--lime);font-weight:600}
+.q{font-size:16px;font-weight:600;margin:0 0 10px}
+.choice{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font:15px/1.45 "IBM Plex Sans KR",sans-serif;min-height:44px}
+.choice:hover:not([disabled]){border-color:var(--mag)}
+.choice .k{font:800 12px "JetBrains Mono",monospace;color:var(--muted);margin-right:8px}
+.choice.right{border-color:var(--lime);background:rgba(182,255,59,.08)}
+.choice.wrong{border-color:var(--red);background:rgba(255,77,109,.08)}
+.choice[disabled]{cursor:default}
+.why{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--bg2);border-left:3px solid var(--lime)}
+.why.no{border-left-color:var(--red)}
+.numrow{display:flex;gap:8px}
+.numrow input{flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#04060a;color:var(--cyan);font-size:16px;outline:none;min-height:44px}
+.numrow input:focus{border-color:var(--mag)}
+.goal{padding:12px;border:1px dashed var(--mag);border-radius:8px;font-size:15px;margin:0 0 10px}
+.goal .tg{font:800 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag);display:block;margin-bottom:4px}
+.goal.ok{border-style:solid;border-color:var(--lime);background:rgba(182,255,59,.06)}
+.goal.ok .tg{color:var(--lime)}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.key{margin-top:14px;padding:10px 12px;border:1px solid rgba(255,176,32,.4);border-radius:8px;background:rgba(255,176,32,.06);font-size:14px}
+.key small{display:block;font:800 11px "JetBrains Mono",monospace;color:var(--amber)}
+.links{margin-top:12px;font-size:13px;color:var(--muted)}
+.links a{color:var(--cyan)}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg2);min-height:160px}
+.card .f{font-size:17px;font-weight:600}
+.card .b{margin-top:12px;font:700 17px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--lime)}
+.card .m{margin-top:6px;font-size:13px;color:var(--amber)}
+.cheat table{width:100%;border-collapse:collapse;font-size:13px}
+.cheat td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cheat td:first-child{color:var(--muted);white-space:nowrap}
+.cheat .mn{font-family:"JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan)}
+.cheat .an{color:var(--amber);font-size:12px}
+.logl{list-style:none;margin:0;padding:0;font-size:13px}
+.logl li{padding:8px 0;border-bottom:1px solid var(--line)}
+.logl .x{color:var(--red)}.logl .o{color:var(--lime)}
+.s{color:var(--muted);font-size:13px}
+a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>확률<span>//</span>실험실</h1>
+    <p class="sub">먼저 예측 → 주사위를 천 번 던져 확인 → 외우기. <a id="hubLink" href="../../../">← 허브</a> · <a href="https://github.com/rhiejaebaek/learn/blob/main/math/probability/probability.md">노트</a></p>
+   </div>
+   <div id="saveInfo">불러오는 중…</div>
+  </div>
+  <div id="mapWrap"><svg id="map" role="img" aria-label="확률 개념 지도. 누르면 그 레슨으로 가요"></svg></div>
+ </div>
+</header>
+<div class="wrap">
+<main>
+ <div>
+  <section class="panel">
+   <div class="ph"><span class="dots"><i></i><i></i><i></i></span><span id="labName">lab</span><span></span></div>
+   <div id="labFig"><svg id="labSvg"></svg></div>
+   <div id="labStat"></div>
+   <div id="labCtl"></div>
+  </section>
+  <section class="panel" id="con">
+   <div class="ph"><span>console</span><span>실험 기록</span></div>
+   <div id="out" aria-live="polite"></div>
+  </section>
+ </div>
+ <aside id="side">
+  <section class="panel">
+   <div class="tabs" role="tablist">
+    <button data-t="lesson" class="on">레슨</button>
+    <button data-t="cards">암기 카드</button>
+    <button data-t="cheat">공식</button>
+    <button data-t="log">기록</button>
+   </div>
+   <div class="pane" id="pane"></div>
+  </section>
+ </aside>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=2)=>(x=Math.abs(x)<1e-9?0:x, Number.isInteger(x))?x.toLocaleString('ko-KR'):x.toLocaleString('ko-KR',{maximumFractionDigits:d});
+const won=x=>(x=Math.round(x),(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('ko-KR'));
+const GH='https://github.com/rhiejaebaek/learn/blob/main/';
+const note=(name,dir='math/probability/')=>`<a href="${GH}${dir}${encodeURIComponent(name)}.md">${esc(name)}</a>`;
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+// ================= 실험 도구 =================
+const PRED={
+ sum7:(a,b)=>a+b===7, sum12:(a,b)=>a+b===12, sum4:(a,b)=>a+b===4, sum8:(a,b)=>a+b===8,
+ sumge7:(a,b)=>a+b>=7, bothEven:(a,b)=>a%2===0&&b%2===0, first6:(a)=>a===6,
+};
+const PNAME={sum7:'합 7',sum12:'합 12',sum4:'합 4',sum8:'합 8',sumge7:'합 7 이상',bothEven:'둘 다 짝수',first6:'첫 주사위 6'};
+function game(){
+ const g=LAB.game;
+ if (g==='die') return {vals:[1,2,3,4,5,6],ps:Array(6).fill(1/6),lab:v=>String(v),name:'주사위 1개 (값 = 눈)'};
+ if (g==='coin') return {vals:[0,1],ps:[.5,.5],lab:v=>v?'앞(1)':'뒤(0)',name:'동전 (앞 = 1, 뒤 = 0) · 평균 = 앞면 비율'};
+ if (g==='sum2'){ const v=[],p=[]; for(let s=2;s<=12;s++){ v.push(s); p.push((6-Math.abs(s-7))/36); } return {vals:v,ps:p,lab:s=>String(s),name:'주사위 2개의 합'}; }
+ return {vals:[LAB.win,-1000],ps:[1/6,5/6],lab:v=>won(v),name:`6이면 ${won(LAB.win)}원, 아니면 −1,000원`};
+}
+const evOf=g=>g.vals.reduce((s,v,i)=>s+v*g.ps[i],0);
+function sample(g){ let r=Math.random(); for(let i=0;i<g.vals.length;i++){ r-=g.ps[i]; if(r<0) return g.vals[i]; } return g.vals[g.vals.length-1]; }
+function makeLab(cfg){
+ const base={
+  grid:{hl:null,cond:null,marks:[]},
+  sim:{game:'die',win:5000,n:0,counts:{},sum:0,trace:[],reveal:false},
+  dots:{prior:1,sens:90,fpr:9,filter:false,reveal:false},
+  paths:{seed:1,reveal:false},
+  sum:{k:1,curve:false,reveal:true},
+  ruin:{f:1,seed:7,moved:false},
+ }[cfg.mode];
+ return JSON.parse(JSON.stringify({mode:cfg.mode,...base,...cfg}));
+}
+function simReset(){ Object.assign(LAB,{n:0,counts:{},sum:0,trace:[]}); }
+function simAdd(k){
+ const g=game();
+ for(let i=0;i<k;i++){ const v=sample(g); LAB.counts[v]=(LAB.counts[v]||0)+1; LAB.n++; LAB.sum+=v;
+   if (LAB.n<=100 || LAB.n%Math.ceil(LAB.n/150)===0) LAB.trace.push([LAB.n,LAB.sum/LAB.n]); }
+ if (LAB.trace.length>500) LAB.trace=LAB.trace.filter((_,i)=>i%2===0);
+ log(`던지기 ×${k} → 지금까지 <b>${fmt(LAB.n)}</b>번, 평균 <b>${fmt(LAB.sum/LAB.n,3)}</b>`);
+}
+
+// ================= 레슨 =================
+const LESSONS=[
+ {id:'count', n:1, lv:1, title:'경우의 수', note:'경우의 수', lab:{mode:'grid'}, key:'"그리고"는 곱하기 (6 × 6). 순서가 없으면 겹친 만큼 나누기.', steps:[
+  {say:'주사위 두 개를 던지는 상황이에요. 실험 판의 <b>한 칸 = 나올 수 있는 결과 하나</b>. 가로가 첫째 주사위, 세로가 둘째 주사위예요.'},
+  {num:'판의 칸은 모두 몇 개일까요?', ans:36, why:'6 × 6 = 36. 첫째가 6가지인데, 그 <b>각각</b>에 둘째가 6가지씩. <b>"그리고"는 곱하기</b>예요.'},
+  {q:'합이 7인 결과와 합이 12인 결과, 어느 쪽이 더 많을까요?', c:['합 7','합 12','똑같다'], a:0, why:'합 12는 (6,6) 한 칸뿐. 합 7은 (1,6)(2,5)(3,4)(4,3)(5,2)(6,1) <b>6칸</b>. 합은 같아 보여도 만드는 방법 수가 달라요.', run:()=>{ LAB.hl='sum7'; log('판에 <b>합 7</b> 칸을 표시했어요.'); }},
+  {goal:'판에서 합이 4인 칸을 모두 눌러 보세요.', hint:'세 칸이에요. (1,3)도 (3,1)도 따로 세요.', lab:{hl:null,marks:[]}, check:()=>sameSet(LAB.marks, cellsOf('sum4'))},
+  {q:'5명 중에 대표 2명을 뽑아요 (순서 상관없음). 방법은 몇 가지?', c:['10가지','20가지','25가지'], a:0, why:'순서가 있으면 5 × 4 = 20. 그런데 (철수, 영희)와 (영희, 철수)는 같은 뽑기라서 2로 나눠 <b>10</b>. 순서 있으면 <b>순열</b>, 없으면 <b>조합</b>(겹친 만큼 나누기).'},
+ ]},
+ {id:'prob', n:2, lv:1, title:'확률', note:'확률', lab:{mode:'grid'}, key:'확률 = 원하는 칸 ÷ 전체 칸 (모든 칸이 똑같이 나올 때). 아닐 확률 = 1 − 일 확률.', steps:[
+  {say:'확률 = <b>원하는 칸 ÷ 전체 칸</b>. 단, 모든 칸이 똑같이 잘 나올 때만 이렇게 셀 수 있어요. 주사위는 그래요.'},
+  {num:'주사위 두 개, 합이 7일 확률은? (분수, 소수, % 아무거나)', ans:6/36, why:'합 7은 6칸, 전체 36칸 → 6/36 = <b>1/6 ≈ 0.167</b>.', run:()=>{ LAB.hl='sum7'; }},
+  {q:'1000번 던지면 합 7은 몇 번 나올까요?', c:['정확히 167번','167번 근처, 하지만 매번 조금씩 다름','아무렇게나 (0~1000번)'], a:1, lab:{mode:'sim',game:'sum2'}, why:'확률은 "대략 이 비율"이라는 뜻. 실제 횟수는 매번 출렁이지만 <b>167번 근처</b>에 모여요. 회색 점선이 이론 확률이에요.', run:()=>{ LAB.reveal=true; simAdd(1000); }},
+  {goal:'1000번 더 던져 보세요. 막대가 회색 점선(이론)에 더 붙나요?', hint:'아래 "×1000" 버튼.', check:(b)=>LAB.mode==='sim'&&LAB.n>=b.n+1000},
+  {q:'합이 7이 <b>아닐</b> 확률은?', c:['5/6','1/6','30/6'], a:0, why:'나머지 전부니까 1 − 1/6 = <b>5/6</b>. "아닐 확률"은 직접 세지 말고 <b>1에서 빼기</b>.'},
+ ]},
+ {id:'cond', n:3, lv:2, title:'조건부 확률', note:'조건부 확률', lab:{mode:'grid'}, key:'조건 = 판 좁히기. P(A|B) = (A이면서 B) ÷ B. 뒤집으면(P(B|A)) 값이 달라진다.', steps:[
+  {say:'"~라는 걸 <b>알 때</b>"의 확률을 P(A | B)라고 써요. 세로줄 | 뒤가 아는 정보. 정보를 알면 <b>판이 좁아져요</b>.'},
+  {q:'첫 주사위가 6이라는 걸 알 때, 합이 7 이상일 확률은?', c:['1 (확실)','21/36','1/6'], a:0, why:'판이 첫째=6인 줄 <b>6칸으로 좁아져요</b>. 그 6칸은 합이 7~12라서 전부 7 이상.', run:()=>{ LAB.cond='first6'; LAB.hl='sumge7'; log('판을 <b>첫 주사위 6</b>으로 좁혔어요.'); }},
+  {num:'합이 8이라는 걸 알 때, 둘 다 짝수일 확률은?', ans:3/5, lab:{cond:null,hl:null}, why:'합 8인 칸은 (2,6)(3,5)(4,4)(5,3)(6,2) 5칸. 그중 둘 다 짝수는 3칸 → <b>3/5</b>.', run:()=>{ LAB.cond='sum8'; LAB.hl='bothEven'; }},
+  {q:'비가 오면 땅은 거의 항상 젖어요. 그럼 "땅이 젖었으면 거의 항상 비가 왔다"도 맞을까요?', c:['맞다, 같은 말','아니다, 다를 수 있다'], a:1, why:'스프링클러, 물청소도 땅을 적셔요. P(젖음 | 비)와 P(비 | 젖음)은 <b>다른 값</b>. 이 뒤집기를 제대로 하는 법이 다음 레슨 베이즈예요.'},
+ ]},
+ {id:'bayes', n:4, lv:2, title:'베이즈 정리', note:'베이즈 정리', lab:{mode:'dots'}, key:'바탕 비율(사전확률)부터 본다. 증거 하나 = 믿음 한 번 고치기.', steps:[
+  {say:'점 하나 = 사람 한 명, 1000명. <b>빨간 점</b>은 병이 있는 사람(1% = 10명). 검사는 병이 있으면 90% 양성, 병이 없어도 9%는 잘못 양성이 나와요.'},
+  {q:'검사가 양성이에요. 진짜 병일 확률은?', c:['약 90%','약 50%','약 9%'], a:2, why:'양성 = 진짜 병 9명 + 건강한데 양성 89명(990명의 9%). 9 ÷ 98 ≈ <b>9%</b>. 건강한 사람이 워낙 많아서 가짜 양성이 진짜보다 많아요.', run:()=>{ LAB.reveal=true; log('양성인 사람에 <b>파란 테두리</b>를 그렸어요.'); }},
+  {goal:'"양성만 보기"를 눌러서, 양성 중 빨간 점이 얼마나 적은지 눈으로 확인해 보세요.', hint:'실험 판 아래 버튼.', check:()=>LAB.filter},
+  {q:'한 번 더 검사했는데 또 양성이에요. 이제는?', c:['여전히 약 9%','크게 올라 약 50%','100%'], a:1, why:'이제 출발점이 1%가 아니라 <b>9%</b>. 그 위에서 다시 계산하면 약 50%. <b>증거가 쌓일 때마다 믿음을 고쳐요.</b> 이게 베이즈.', run:()=>{ LAB.prior=9.2; LAB.filter=true; log('바탕 비율을 <b>9.2%</b>로 바꿨어요 (첫 검사 결과 반영).'); }},
+  {say:'슬라이더로 바탕 비율, 검사 정확도를 바꿔 보세요. 흔한 병일수록, 가짜 양성이 적을수록 양성 결과를 더 믿을 수 있어요.'},
+ ]},
+ {id:'rv', n:5, lv:1, title:'확률변수', note:'확률변수', lab:{mode:'sim',game:'die',reveal:true}, key:'X = 우연에 따라 정해지는 숫자. 결과에 숫자를 붙여야 계산할 수 있다.', steps:[
+  {say:'결과에 <b>숫자를 붙이면</b> 계산할 수 있어요. 주사위 → 눈의 수, 동전 → 앞 1, 뒤 0, 주식 → 오늘 수익률. 이렇게 우연에 따라 정해지는 숫자를 <b>확률변수</b>라고 하고 보통 X라고 써요.'},
+  {q:'게임: 주사위가 짝수면 +1000원, 홀수면 −1000원. 이 게임의 X가 될 수 있는 값은?', c:['1, 2, 3, 4, 5, 6','+1000, −1000','0'], a:1, why:'우리가 관심 있는 숫자는 <b>돈</b>이에요. 같은 주사위라도 무엇을 X로 붙이느냐에 따라 확률변수가 달라져요.'},
+  {goal:'주사위를 100번 이상 던져 보세요. 평균은 어디로 가나요?', hint:'"×100" 버튼.', check:()=>LAB.mode==='sim'&&LAB.n>=100},
+ ]},
+ {id:'ev', n:6, lv:1, title:'기댓값', note:'기댓값', lab:{mode:'sim',game:'die'}, key:'기댓값 = Σ 값 × 확률. 한 번은 운, 여러 번은 기댓값.', steps:[
+  {say:'기댓값 = <b>무한히 반복하면 한 번에 평균 얼마?</b> 계산법: 각 값 × 그 확률을 다 더해요.'},
+  {num:'주사위 한 번 던질 때 눈의 기댓값은?', ans:3.5, why:'(1+2+3+4+5+6) × 1/6 = <b>3.5</b>. 3.5는 한 번도 나올 수 없는 값인데 기댓값이에요. "평균적으로"라는 뜻이니까.', run:()=>{ LAB.reveal=true; simAdd(1000); }},
+  {q:'게임: 6이 나오면 +5000원, 아니면 −1000원. 이 게임 할 만할까요?', c:['한다, 이득 (기댓값 +)','안 한다, 손해 (기댓값 −)','본전 (기댓값 0)'], a:2, lab:{game:'bet',win:5000,n:0,counts:{},sum:0,trace:[],reveal:false}, why:'5000 × 1/6 + (−1000) × 5/6 = 833 − 833 = <b>0</b>. 평균선이 0 근처에서 출렁이죠.', run:()=>{ LAB.reveal=true; simAdd(1000); }},
+  {goal:'상금 슬라이더를 움직여 기댓값이 +가 되게 만들고, 1000번 돌려 보세요.', hint:'상금을 6000원보다 크게.', check:()=>LAB.mode==='sim'&&LAB.game==='bet'&&evOf(game())>0&&LAB.n>=1000},
+  {q:'기댓값이 +500원인 게임을 딱 한 번만 하면?', c:['반드시 500원 번다','잃을 수도 있다'], a:1, why:'기댓값은 <b>평균</b>이지 약속이 아니에요. 한 번은 운. 여러 번 해야 평균이 기댓값에 붙어요(큰 수의 법칙). 퀀트가 찾는 <b>엣지</b> = 기댓값이 +인 게임을 아주 많이 하는 것.'},
+ ]},
+ {id:'var', n:7, lv:2, title:'분산과 표준편차', note:'분산과 표준편차', lab:{mode:'paths'}, key:'표준편차 = 평균에서 보통 벗어나는 크기 (√분산). n번 더하면 흔들림은 √n배.', steps:[
+  {say:'기댓값이 같아도 <b>얼마나 흔들리는지</b>는 다를 수 있어요.'},
+  {q:'A: 매번 +100원. B: 반반 확률로 +1100원 또는 −900원. 기댓값은?', c:['A가 크다','B가 크다','같다 (둘 다 100원)'], a:2, why:'B = 0.5 × 1100 + 0.5 × (−900) = <b>100</b>. 똑같아요.'},
+  {q:'둘 다 50번 하면, 결과가 사람마다 더 넓게 퍼지는 쪽은?', c:['A','B'], a:1, why:'A는 누가 해도 정확히 +5,000원. B는 같은 기댓값인데 어떤 사람은 크게 벌고 어떤 사람은 잃어요. 이 퍼짐이 <b>위험</b>이에요.', run:()=>{ LAB.reveal=true; log('A(파랑) 12명, B(분홍) 12명이 50번씩 했어요.'); }},
+  {say:'<b>분산</b> = 평균에서 떨어진 거리의 제곱을 평균낸 것. B는 매번 평균(100)에서 1000씩 떨어지니 분산 = 1000² . <b>표준편차</b> = 분산의 제곱근 = 1000원. 원래 단위(원)로 돌아와서 읽기 쉬워요.'},
+  {num:'동전 앞 = +1, 뒤 = −1 인 게임의 표준편차는?', ans:1, why:'평균 0, 매번 거리 1 → 분산 1, 표준편차 <b>1</b>.'},
+  {q:'이 게임을 100번 하면, 합계의 표준편차는?', c:['100 (100배)','10 (√100배)','1 (그대로)'], a:1, why:'독립인 시도를 n번 더하면 분산이 n배 → 표준편차는 <b>√n배</b>. 그래서 퀀트는 1년 변동성 ≈ 하루 변동성 × √252(1년 거래일)로 계산해요.'},
+ ]},
+ {id:'normal', n:8, lv:2, title:'정규분포', note:'정규분포', lab:{mode:'sum',k:1,reveal:false}, key:'많이 더하면 종 모양. 평균 ±1σ 68%, ±2σ 95%, ±3σ 99.7%.', steps:[
+  {say:'주사위 k개를 던져 <b>합</b>의 분포를 봐요. 막대 높이 = 그 합이 나올 확률.'},
+  {q:'주사위 1개, 눈의 분포 모양은?', c:['평평하다','삼각형','종 모양'], a:0, why:'1~6이 모두 1/6. <b>평평</b>해요.', run:()=>{ LAB.k=1; LAB.reveal=true; }},
+  {q:'2개를 더하면?', c:['평평하다','삼각형','종 모양'], a:1, lab:{reveal:false}, why:'합 7이 가장 많고 양 끝으로 갈수록 줄어드는 <b>삼각형</b>. 경우의 수 레슨에서 본 그 판이에요.', run:()=>{ LAB.k=2; LAB.reveal=true; }},
+  {q:'10개를 더하면?', c:['더 뾰족한 삼각형','부드러운 종 모양','다시 평평'], a:1, lab:{reveal:false}, why:'여러 개를 더할수록 <b>종 모양(정규분포)</b>에 가까워져요. 원래 분포가 평평해도요. 이게 통계의 중심극한정리 맛보기.', run:()=>{ LAB.k=10; LAB.reveal=true; LAB.curve=true; }},
+  {say:'정규분포는 평균과 표준편차(σ, 시그마) 두 숫자로 모양이 정해져요. 외울 숫자: 평균 ±1σ 안에 <b>68%</b>, ±2σ 안에 <b>95%</b>, ±3σ 안에 <b>99.7%</b>.'},
+  {q:'어떤 주식의 하루 수익률이 평균 0%, 표준편차 1%인 정규분포라면, −3% 이하로 떨어지는 날은?', c:['약 1000일에 1번','한 달에 한 번쯤','절반'], a:0, why:'−3σ 아래는 약 0.15% → <b>1000일에 1~2번</b>. 그런데 실제 주식은 이런 날이 훨씬 자주 와요(<b>두꺼운 꼬리</b>). 정규분포는 편한 모델이지 진실이 아니에요.'},
+ ]},
+ {id:'lln', n:9, lv:1, title:'큰 수의 법칙', note:'큰 수의 법칙', lab:{mode:'sim',game:'coin',reveal:true}, key:'많이 하면 평균 → 기댓값. 동전은 기억이 없다 (되갚지 않고 희석될 뿐).', steps:[
+  {q:'동전을 10번 던지면 앞면이 정확히 5번 나올까요?', c:['거의 항상','4번 중 1번쯤','절대 안 나온다'], a:1, why:'정확히 5번일 확률은 약 <b>25%</b>. 10번은 너무 적어서 4:6, 3:7도 흔해요.'},
+  {goal:'"×10"을 몇 번 눌러 보고, 그다음 "×1000"으로 평균선이 0.5에 붙는 걸 보세요.', hint:'처음엔 크게 출렁이다가 점점 잠잠해져요.', check:(b)=>LAB.mode==='sim'&&LAB.n>=b.n+1000},
+  {q:'앞면이 5번 연속 나왔어요. 다음 번은?', c:['뒷면이 나올 확률이 더 높다','여전히 반반'], a:1, why:'동전은 기억이 없어요. <b>도박사의 오류</b>. 큰 수의 법칙은 "되갚는다"가 아니라 "앞으로 많이 던지면 이 5번이 <b>희석</b>된다"는 뜻.'},
+  {q:'새 전략을 과거 데이터로 시험했더니 거래 5번이 모두 이겼어요. 이 전략은?', c:['확실히 좋다','아직 모른다'], a:1, why:'동전도 5번 연속 앞면이 3% 확률로 나와요. 횟수가 적으면 운과 실력을 구분 못 해요. 그래서 <b>백테스트</b>는 거래 수가 중요해요.'},
+ ]},
+ {id:'ruin', n:10, lv:3, title:'몰빵의 함정', note:'켈리 기준', noteDir:'quant/strategy/', lab:{mode:'ruin',f:1}, key:'엣지가 있어도 몰빵은 파산. 반반 배당 게임의 켈리 비율 f = 2p − 1.', steps:[
+  {say:'이기는 확률 60%인 동전 게임. 건 돈만큼 따거나 잃어요. 기댓값은 한 판에 건 돈의 +20%. <b>좋은 게임</b>이에요.'},
+  {q:'매번 전 재산을 걸고 100판 하면?', c:['엄청난 부자','거의 확실히 0원'], a:1, why:'한 번만 져도 0원이 되고, 100판 내내 이길 확률은 0.6¹⁰⁰ ≈ 0. 기댓값은 +인데 <b>거의 모두 파산</b>. 평균은 극소수 행운아가 끌어올린 숫자예요.', run:()=>{ LAB.f=1; log('30명이 매번 <b>전 재산</b>을 걸었어요.'); }},
+  {goal:'슬라이더로 거는 비율을 바꿔서, 가운데 사람(중간값)의 재산이 가장 커지는 비율을 찾아보세요.', hint:'너무 많이도, 너무 적게도 아닌 곳. 10~30% 사이를 천천히.', check:()=>LAB.moved&&Math.abs(LAB.f-.2)<=.06},
+  {say:'정답은 <b>20%</b> = 2 × 0.6 − 1. 이게 <b>켈리 기준</b>: 오래 하면 재산을 가장 빨리 불리는 비율. 기댓값만 보면 몰빵, 살아남으려면 비율. 그래서 퀀트는 엣지를 찾은 뒤 <b>얼마나 걸지</b>를 따로 계산해요.'},
+ ]},
+];
+const PRE={count:[],prob:['count'],cond:['prob'],bayes:['cond'],rv:['prob'],ev:['rv'],var:['ev'],normal:['var'],lln:['ev'],ruin:['ev','var']};
+const XLINK={ev:[['엣지','quant/strategy/'],['수익률','quant/risk-return/']],var:[['변동성','quant/risk-return/']],normal:[['랜덤 워크','quant/risk-return/'],['중심극한정리','math/statistics/']],lln:[['백테스트','quant/strategy/']],cond:[['베이즈 정리','math/probability/']],ruin:[['로그 수익률','quant/risk-return/'],['엣지','quant/strategy/']],count:[],prob:[],bayes:[],rv:[]};
+const cellsOf=p=>{ const r=[]; for(let a=1;a<=6;a++) for(let b=1;b<=6;b++) if(PRED[p](a,b)) r.push(a*10+b); return r; };
+const sameSet=(x,y)=>x.length===y.length&&y.every(v=>x.includes(v));
+
+// ================= 상태 =================
+let LAB=makeLab({mode:'grid'}), L={id:null,step:0,answered:null,ran:false,base:null}, progress={}, cardStat={}, lines=[], events=[], tab='lesson', cardCur=null, cardFlip=false;
+function log(h){ lines.push(h); if(lines.length>120) lines=lines.slice(-120); renderLog(); }
+const LES=id=>LESSONS.find(l=>l.id===id);
+function enterStep(){
+ const st=LES(L.id).steps[L.step]; if(!st) return;
+ if (st.lab){ if (st.lab.mode && st.lab.mode!==LAB.mode) LAB=makeLab(st.lab); else Object.assign(LAB, JSON.parse(JSON.stringify(st.lab))); }
+ L.base=JSON.parse(JSON.stringify(LAB));
+}
+function startLesson(id){
+ const les=LES(id); if(!les) return;
+ LAB=makeLab(les.lab); L={id,step:0,answered:null,ran:false,base:null}; enterStep();
+ log(`# 레슨 ${les.n}: ${esc(les.title)}`);
+ tab='lesson'; renderAll(); record({kind:'lesson-start',lesson:id});
+}
+function nextStep(){
+ const les=LES(L.id); L.step++; L.answered=null; L.ran=false;
+ if (L.step>=les.steps.length){ progress[les.id]={...(progress[les.id]||{}),done:true}; record({kind:'lesson-done',lesson:les.id}); }
+ else enterStep();
+ renderAll();
+}
+function answer(i){
+ const les=LES(L.id), st=les.steps[L.step]; if (L.answered!==null) return;
+ L.answered=i; const ok=i===st.a;
+ record({kind:'predict',lesson:les.id,step:L.step,q:plain(st.q),chose:st.c[i],correct:ok,answer:st.c[st.a]});
+ renderPane();
+}
+function parseNum(s){
+ s=String(s).trim().replace(/,/g,'').replace(/\s/g,''); if(!s) return NaN;
+ let pct=false; if (s.endsWith('%')){ pct=true; s=s.slice(0,-1); }
+ let v; const m=s.match(/^(-?[\d.]+)\/([\d.]+)$/);
+ v = m ? parseFloat(m[1])/parseFloat(m[2]) : parseFloat(s);
+ if (!/^-?[\d.]+(\/[\d.]+)?$/.test(s)) return NaN;
+ return pct? v/100 : v;
+}
+function submitNum(){
+ const les=LES(L.id), st=les.steps[L.step]; if (L.answered!==null) return;
+ const raw=$('numIn').value, v=parseNum(raw); if (isNaN(v)){ $('numMsg').textContent='숫자로 써 주세요 (예: 1/6, 0.17, 17%)'; return; }
+ const ok=Math.abs(v-st.ans)<=Math.max(.011,Math.abs(st.ans)*.02);
+ L.answered={raw,ok};
+ record({kind:'num',lesson:les.id,step:L.step,q:plain(st.num),input:raw,value:v,correct:ok,answer:st.ans});
+ renderPane();
+}
+function runDemo(){ const st=LES(L.id).steps[L.step]; if(!st.run||L.ran) return; L.ran=true; st.run(); renderAll(); if (innerWidth<980) $('labFig').scrollIntoView({behavior:'smooth',block:'center'}); }
+function checkGoal(){
+ if (!L.id) return; const st=LES(L.id).steps[L.step];
+ if (!st||!st.goal||L.answered==='ok') return;
+ let ok=false; try{ ok=st.check(L.base); }catch(e){}
+ if (ok){ L.answered='ok'; record({kind:'goal',lesson:L.id,step:L.step,goal:st.goal}); log('<b>목표 달성 ✓</b>'); }
+}
+function labChanged(action,extra){ record({kind:'lab',action,mode:LAB.mode,...(extra||{})}); checkGoal(); renderAll(); }
+
+// ================= 그리기: 실험 판 =================
+const C={cyan:'#00e5ff',mag:'#ff2bd6',lime:'#b6ff3b',amber:'#ffb020',red:'#ff4d6d',line:'#1c2635',muted:'#7a8ba0',ink:'#d9e6f2'};
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-family="JetBrains Mono, IBM Plex Sans KR, monospace" font-size="${o.fs||11}" fill="${o.c||C.muted}" text-anchor="${o.a||'middle'}" ${o.w?`font-weight="${o.w}"`:''}>${s}</text>`;
+function labW(){ return Math.max(300,$('labFig').clientWidth); }
+function renderLab(){
+ const W=labW(); let svg='', H=300, stat='', ctl='', name='';
+ const m=LAB.mode;
+ if (m==='grid'){
+  name='dice-grid · 주사위 2개';
+  const cs=Math.min(52,(W-60)/6.4), ox=(W-cs*6)/2+10, oy=34; H=oy+cs*6+16;
+  svg+=T(ox+cs*3,16,'첫째 주사위 →',{c:C.cyan});
+  svg+=`<text x="${ox-26}" y="${oy+cs*3}" font-family="JetBrains Mono, IBM Plex Sans KR" font-size="11" fill="${C.mag}" text-anchor="middle" transform="rotate(-90 ${ox-26} ${oy+cs*3})">둘째 주사위 →</text>`;
+  for(let a=1;a<=6;a++){ svg+=T(ox+(a-.5)*cs,oy-6,a,{c:C.cyan,w:700}); svg+=T(ox-10,oy+(a-.5)*cs+4,a,{c:C.mag,w:700}); }
+  let inC=0,hl=0;
+  for(let a=1;a<=6;a++) for(let b=1;b<=6;b++){
+   const x=ox+(a-1)*cs, y=oy+(b-1)*cs, inside=!LAB.cond||PRED[LAB.cond](a,b), h=LAB.hl&&PRED[LAB.hl](a,b)&&inside, mk=LAB.marks.includes(a*10+b);
+   if(inside) inC++; if(h) hl++;
+   svg+=`<g class="cell" data-c="${a*10+b}" style="cursor:pointer"><rect x="${x+2}" y="${y+2}" width="${cs-4}" height="${cs-4}" rx="6" fill="${h?'rgba(182,255,59,.22)':'#0b0f16'}" stroke="${mk?C.mag:h?C.lime:'#24324a'}" stroke-width="${mk?3:1.5}" opacity="${inside?1:.18}"/>${T(x+cs/2,y+cs/2+4,a+b,{fs:Math.max(11,cs*.3),c:h?C.lime:inside?C.ink:'#3a475b',w:700})}</g>`;
+  }
+  stat = LAB.hl ? `<b>${PNAME[LAB.hl]}</b> 칸: <i>${hl}</i> / ${LAB.cond?`<b>${PNAME[LAB.cond]}</b>로 좁힌 판 ${inC}칸`:'전체 36칸'} → ${hl}/${inC}${hl?` ≈ ${fmt(hl/inC,3)}`:''}` : (LAB.cond?`<b>${PNAME[LAB.cond]}</b>로 좁힌 판: ${inC}칸`:'칸을 누르면 표시돼요. 칸 안의 숫자 = 두 눈의 합');
+  if (LAB.marks.length) stat+=` · 내가 누른 칸 ${LAB.marks.length}개`;
+  ctl=`<button class="btn" data-act="clearMarks">표시 지우기</button>`+Object.keys(PNAME).filter(k=>(k.startsWith('sum')&&k!=='sum4')||k==='bothEven').map(k=>`<button class="btn ${LAB.hl===k?'on':''}" data-act="hl" data-v="${k}">${PNAME[k]}</button>`).join('');
+ }
+ if (m==='sim'){
+  const g=game(); name='simulator · '+g.name;
+  const ev=evOf(g), n=LAB.n, pad=40, hh=150; H=hh+190;
+  const fr=g.vals.map(v=>n?(LAB.counts[v]||0)/n:0), mx=Math.max(...fr,...g.ps)*1.15||1, bw=(W-pad*2)/g.vals.length;
+  svg+=T(pad,14,'얼마나 자주? (막대 = 실제 비율, 점선 = 이론 확률)',{a:'start'});
+  g.vals.forEach((v,i)=>{ const x=pad+i*bw, bh=fr[i]/mx*(hh-30), ph=g.ps[i]/mx*(hh-30);
+   svg+=`<rect x="${x+bw*.15}" y="${hh-bh}" width="${bw*.7}" height="${bh}" fill="${C.cyan}" opacity=".85" rx="2"/>`;
+   if (LAB.reveal) svg+=`<line x1="${x+bw*.08}" x2="${x+bw*.92}" y1="${hh-ph}" y2="${hh-ph}" stroke="${C.lime}" stroke-width="2" stroke-dasharray="4 3"/>`;
+   if (g.vals.length<=11) svg+=T(x+bw/2,hh+14,esc(g.lab(v)),{c:C.ink});
+  });
+  svg+=`<line x1="${pad}" x2="${W-pad}" y1="${hh}" y2="${hh}" stroke="${C.line}"/>`;
+  // 평균 추이
+  const top=hh+40, ch=120, lo=Math.min(...g.vals), hi=Math.max(...g.vals), yy=v=>top+ch-(v-lo)/(hi-lo||1)*ch, nmax=Math.max(10,n), xx=k=>pad+Math.log10(k)/Math.log10(nmax)*(W-pad*2);
+  svg+=T(pad,top-10,'던질수록 평균은? (가로 = 던진 횟수, 로그 눈금)',{a:'start'});
+  svg+=`<rect x="${pad}" y="${top}" width="${W-pad*2}" height="${ch}" fill="none" stroke="${C.line}"/>`;
+  svg+=T(pad-4,top+8,esc(g.lab(hi)).replace(/\(.*\)/,''),{a:'end',fs:10})+T(pad-4,top+ch,esc(g.lab(lo)).replace(/\(.*\)/,''),{a:'end',fs:10});
+  if (LAB.reveal){ svg+=`<line x1="${pad}" x2="${W-pad}" y1="${yy(ev)}" y2="${yy(ev)}" stroke="${C.lime}" stroke-dasharray="5 4"/>`+T(W-pad-2,yy(ev)-5,`기댓값 ${fmt(ev,3)}`,{a:'end',c:C.lime}); }
+  if (LAB.trace.length>1) svg+=`<polyline fill="none" stroke="${C.amber}" stroke-width="2" points="${LAB.trace.map(([k,a])=>`${xx(k).toFixed(1)},${yy(a).toFixed(1)}`).join(' ')}"/>`;
+  [1,10,100,1000,10000,100000].filter(k=>k<=nmax).forEach(k=>svg+=T(xx(k),top+ch+14,fmt(k),{fs:10}));
+  stat = n ? `던진 횟수 <b>${fmt(n)}</b> · 실제 평균 <b>${fmt(LAB.sum/n,3)}</b>${LAB.reveal?` · 기댓값 <i>${fmt(ev,3)}</i>`:''}` : '아직 안 던졌어요. 아래 버튼으로 던져요.';
+  ctl=[1,10,100,1000].map(k=>`<button class="btn ${k===1000?'go':''}" data-act="add" data-v="${k}">×${k}</button>`).join('')+`<button class="btn" data-act="simReset">초기화</button>`;
+  if (LAB.game==='bet') ctl+=`<label>6일 때 상금 <input type="range" min="1000" max="12000" step="500" value="${LAB.win}" data-act="win"><output>${won(LAB.win)}</output></label>`;
+  if (LAB.game==='bet'&&LAB.reveal) stat+=` · 계산: ${won(LAB.win)}×1/6 − 1,000×5/6 = <i>${won(ev)}</i>`;
+ }
+ if (m==='dots'){
+  name='population · 1000명';
+  const S=Math.round(1000*LAB.prior/100), TP=Math.round(S*LAB.sens/100), FP=Math.round((1000-S)*LAB.fpr/100);
+  const cols=40, rows=25, gap=(W-24)/cols, r=Math.max(2.2,gap*.36), oy=10; H=oy+rows*gap+6;
+  const rnd=mulberry(42), perm=[...Array(1000).keys()]; for(let i=999;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [perm[i],perm[j]]=[perm[j],perm[i]]; }
+  for(let i=0;i<1000;i++){
+   const sick=i<S, pos=sick?i<TP:(i-S)<FP, p=perm[i], x=12+(p%cols+.5)*gap, y=oy+(Math.floor(p/cols)+.5)*gap;
+   const show=LAB.reveal, faded=LAB.filter&&show&&!pos;
+   svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${sick?C.red:'#2a3850'}" ${show&&pos?`stroke="${C.cyan}" stroke-width="1.6"`:''} opacity="${faded?.07:1}"/>`;
+  }
+  stat = LAB.reveal ? `양성 <b>${TP+FP}</b>명 = 진짜 병 <i>${TP}</i> + 가짜 양성 ${FP} → 양성일 때 진짜 병일 확률 <b>${fmt(TP/(TP+FP||1)*100,1)}%</b>` : `빨간 점 = 병 있는 사람 <b>${S}</b>명 / 1000명. 검사 결과는 아직 안 보여요.`;
+  ctl=`<label>바탕 비율 <input type="range" min=".1" max="30" step=".1" value="${LAB.prior}" data-act="prior"><output>${fmt(LAB.prior,1)}%</output></label>
+   <label>병 있을 때 양성 <input type="range" min="50" max="100" step="1" value="${LAB.sens}" data-act="sens"><output>${LAB.sens}%</output></label>
+   <label>병 없는데 양성 <input type="range" min="0" max="30" step=".5" value="${LAB.fpr}" data-act="fpr"><output>${fmt(LAB.fpr,1)}%</output></label>
+   <button class="btn ${LAB.filter?'on':''}" data-act="filter">${LAB.filter?'모두 보기':'양성만 보기'}</button>`;
+ }
+ if (m==='paths'){
+  name='paths · 기댓값은 같고 흔들림은 다른 두 게임';
+  const N=50, pad=46, top=14, ch=230; H=top+ch+30;
+  const rnd=mulberry(LAB.seed), B=[]; for(let p=0;p<12;p++){ let w=0; const a=[0]; for(let t=0;t<N;t++){ w+=rnd()<.5?1100:-900; a.push(w); } B.push(a); }
+  const all=B.flat().concat([N*100]), lo=Math.min(0,...all), hi=Math.max(...all), yy=v=>top+ch-(v-lo)/(hi-lo)*ch, xx=t=>pad+t/N*(W-pad-12);
+  svg+=`<rect x="${pad}" y="${top}" width="${W-pad-12}" height="${ch}" fill="none" stroke="${C.line}"/><line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="#3a475b" stroke-dasharray="3 4"/>`;
+  svg+=T(pad-4,yy(hi)+8,won(hi),{a:'end',fs:10})+T(pad-4,yy(0)+4,'0',{a:'end',fs:10})+T(pad-4,yy(lo),won(lo),{a:'end',fs:10});
+  svg+=T(pad,top+ch+18,'0번',{a:'start',fs:10})+T(W-12,top+ch+18,'50번',{a:'end',fs:10});
+  if (LAB.reveal){
+   B.forEach(a=>svg+=`<polyline fill="none" stroke="${C.mag}" stroke-width="1.3" opacity=".65" points="${a.map((v,t)=>`${xx(t).toFixed(1)},${yy(v).toFixed(1)}`).join(' ')}"/>`);
+   svg+=`<line x1="${xx(0)}" y1="${yy(0)}" x2="${xx(N)}" y2="${yy(N*100)}" stroke="${C.cyan}" stroke-width="3"/>`;
+   const fin=B.map(a=>a[N]); stat=`50번 뒤 · <span style="color:${C.cyan}">A</span>: 모두 <b>+5,000</b> · <span style="color:${C.mag}">B</span>: <b>${won(Math.min(...fin))}</b> ~ <b>${won(Math.max(...fin))}</b> (평균 ${won(fin.reduce((s,v)=>s+v,0)/fin.length)})`;
+  } else { svg+=T(W/2,top+ch/2,'예측하고 나서 "▶ 실험으로 확인"',{fs:13,c:C.ink}); stat='A: 매번 +100 · B: 반반으로 +1100 / −900'; }
+  ctl=`<button class="btn" data-act="reseed" ${LAB.reveal?'':'disabled'}>다른 12명으로 다시</button>`;
+ }
+ if (m==='sum'){
+  const k=LAB.k; name=`sum · 주사위 ${k}개의 합`;
+  let d=[1]; for(let i=0;i<k;i++){ const nd=Array(d.length+6).fill(0); d.forEach((p,j)=>{ for(let f=1;f<=6;f++) nd[j+f]+=p/6; }); d=nd; }
+  const sums=[], ps=[]; d.forEach((p,s)=>{ if(s>=k){ sums.push(s); ps.push(p); } });
+  const pad=36, top=16, ch=230; H=top+ch+30; const mx=Math.max(...ps)*1.12, bw=(W-pad*2)/sums.length, mu=3.5*k, sd=Math.sqrt(35*k/12);
+  svg+=`<line x1="${pad}" x2="${W-pad}" y1="${top+ch}" y2="${top+ch}" stroke="${C.line}"/>`;
+  if (LAB.reveal){
+   sums.forEach((s,i)=>{ const bh=ps[i]/mx*ch; svg+=`<rect x="${pad+i*bw+bw*.1}" y="${top+ch-bh}" width="${bw*.8}" height="${bh}" fill="${C.cyan}" opacity=".85" rx="1"/>`; });
+   if (LAB.curve&&k>1){ const pts=[]; for(let i=0;i<=120;i++){ const s=k+(5*k)*i/120, y=Math.exp(-((s-mu)**2)/(2*sd*sd))/(sd*Math.sqrt(2*Math.PI)); pts.push(`${(pad+(s-k+.5)*bw).toFixed(1)},${(top+ch-y/mx*ch).toFixed(1)}`); } svg+=`<polyline fill="none" stroke="${C.lime}" stroke-width="2.2" points="${pts.join(' ')}"/>`; }
+  } else svg+=T(W/2,top+ch/2,'모양을 예측하고 나서 "▶ 실험으로 확인"',{fs:13,c:C.ink});
+  const step=Math.ceil(sums.length/12); sums.forEach((s,i)=>{ if(i%step===0||i===sums.length-1) svg+=T(pad+(i+.5)*bw,top+ch+16,s,{fs:10}); });
+  stat=`주사위 <b>${k}</b>개 · 평균 <i>${fmt(mu,1)}</i> · 표준편차 <i>${fmt(sd,2)}</i>${LAB.curve&&k>1?' · 연두 곡선 = 정규분포':''}`;
+  ctl=`<label>주사위 개수 <input type="range" min="1" max="20" step="1" value="${k}" data-act="k"><output>${k}개</output></label><button class="btn ${LAB.curve?'on':''}" data-act="curve">정규분포 곡선</button>`;
+ }
+ if (m==='ruin'){
+  name='ruin · 60% 동전, 30명 × 100판';
+  const N=100, P=30, pad=64, top=14, ch=240; H=top+ch+30;
+  const paths=[]; for(let p=0;p<P;p++){ const r=mulberry(LAB.seed*1000+p); let w=1; const a=[0]; for(let t=0;t<N;t++){ w*= r()<.6 ? 1+LAB.f : 1-LAB.f; a.push(Math.log10(Math.max(w,1e-6))); } paths.push(a); }
+  const fin=paths.map(a=>a[N]).sort((x,y)=>x-y), med=(fin[14]+fin[15])/2, hiL=Math.max(2,...fin.map(v=>Math.ceil(v))), loL=-6;
+  const yy=v=>top+ch-(v-loL)/(hiL-loL)*ch, xx=t=>pad+t/N*(W-pad-12);
+  svg+=`<rect x="${pad}" y="${top}" width="${W-pad-12}" height="${ch}" fill="none" stroke="${C.line}"/>`;
+  for(let e=loL;e<=hiL;e+=2) svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(e)}" y2="${yy(e)}" stroke="#141c28"/>`+T(pad-4,yy(e)+4,e>=0?fmt(10**e)+'배':`1/10${'⁰¹²³⁴⁵⁶'[-e]}`,{a:'end',fs:9});
+  svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="#3a475b" stroke-dasharray="3 4"/>`;
+  paths.forEach(a=>svg+=`<polyline fill="none" stroke="${C.amber}" stroke-width="1.1" opacity=".5" points="${a.map((v,t)=>`${xx(t).toFixed(1)},${yy(v).toFixed(1)}`).join(' ')}"/>`);
+  svg+=T(pad,top+ch+18,'0판',{a:'start',fs:10})+T(W-12,top+ch+18,'100판',{a:'end',fs:10});
+  const broke=fin.filter(v=>v<-2).length;
+  stat=`거는 비율 <b>${Math.round(LAB.f*100)}%</b> · 100판 뒤 가운데 사람 <i>${med>=0?fmt(10**med,1)+'배':fmt(10**med,4)+'배'}</i> · 1% 밑으로 떨어진 사람 <b>${broke}</b>/30`;
+  ctl=`<label>거는 비율 <input type="range" min="0" max="1" step=".01" value="${LAB.f}" data-act="f"><output>${Math.round(LAB.f*100)}%</output></label><button class="btn" data-act="reseed">다른 30명</button>`;
+ }
+ $('labSvg').setAttribute('viewBox',`0 0 ${W} ${H}`); $('labSvg').setAttribute('height',H); $('labSvg').innerHTML=svg;
+ $('labStat').innerHTML=stat; $('labName').textContent=name;
+ // 슬라이더 드래그 중에는 컨트롤을 다시 그리지 않기
+ if (!dragging) $('labCtl').innerHTML=ctl;
+ else $('labCtl').querySelectorAll('input[type=range]').forEach(inp=>{ const o=inp.parentElement.querySelector('output'); const tmp=document.createElement('div'); tmp.innerHTML=ctl; const twin=tmp.querySelector(`[data-act="${inp.dataset.act}"]`); if(o&&twin) o.textContent=twin.parentElement.querySelector('output').textContent; });
+}
+let dragging=false;
+$('labSvg').addEventListener('click',e=>{ const c=e.target.closest('.cell'); if(!c||LAB.mode!=='grid') return; const v=+c.dataset.c; LAB.marks=LAB.marks.includes(v)?LAB.marks.filter(x=>x!==v):[...LAB.marks,v]; labChanged('mark',{cell:v}); });
+$('labCtl').addEventListener('click',e=>{ const b=e.target.closest('button[data-act]'); if(!b) return; const a=b.dataset.act, v=b.dataset.v;
+ if (a==='add') simAdd(+v);
+ if (a==='simReset'){ simReset(); log('초기화했어요.'); }
+ if (a==='hl'){ LAB.hl = LAB.hl===v?null:v; }
+ if (a==='clearMarks'){ LAB.marks=[]; LAB.hl=null; LAB.cond=null; }
+ if (a==='filter'){ LAB.reveal=true; LAB.filter=!LAB.filter; }
+ if (a==='reseed'){ LAB.seed++; }
+ if (a==='curve'){ LAB.curve=!LAB.curve; LAB.reveal=true; }
+ labChanged(a,v?{v}:null);
+});
+$('labCtl').addEventListener('input',e=>{ const t=e.target; if(t.type!=='range') return; dragging=true; const a=t.dataset.act, v=+t.value;
+ if (a==='win'){ LAB.win=v; simReset(); }
+ if (a==='prior'||a==='sens'||a==='fpr'){ LAB[a]=v; LAB.reveal=true; }
+ if (a==='k'){ LAB.k=v; LAB.reveal=true; }
+ if (a==='f'){ LAB.f=v; LAB.moved=true; }
+ checkGoal(); renderLab(); renderPane(); scheduleSave();
+});
+$('labCtl').addEventListener('change',e=>{ const t=e.target; if(t.type!=='range') return; dragging=false; labChanged(t.dataset.act,{v:+t.value}); });
+
+// ================= 그리기: 지도, 레슨, 카드 =================
+const POS={count:[0,1],prob:[1,1],cond:[2,0],bayes:[3,0],rv:[2,1],ev:[3,1],var:[4,1],normal:[5,1],lln:[4,2],ruin:[5,2]};
+const LVC={1:C.lime,2:C.cyan,3:C.mag}, LVN={1:'기초',2:'중급',3:'심화'};
+function renderMap(){
+ const narrow=$('mapWrap').clientWidth<640; $('map').style.minWidth=narrow?'0':'';
+ if (narrow){
+  const W=$('mapWrap').clientWidth, bw=(W-10)/2, rh=40, H=rh*5+26; let g='';
+  LESSONS.forEach((l,i)=>{ const x=(i%2)*(bw+10), y=Math.floor(i/2)*rh+4, cur=L.id===l.id, done=progress[l.id]?.done, c=LVC[l.lv];
+   g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x+1}" y="${y}" width="${bw-2}" height="32" rx="16" fill="${cur?c:done?'rgba(182,255,59,.12)':'#0b0f16'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x+bw/2,y+20,`${l.n}. ${esc(l.title)}${done?' ✓':''}`,{fs:12,c:cur?'#06080c':C.ink,w:700})}</g>`; });
+  g+=[1,2,3].map((v,i)=>`<circle cx="${8+i*70}" cy="${H-8}" r="5" fill="${LVC[v]}"/>`+T(18+i*70,H-4,LVN[v],{a:'start',fs:11})).join('');
+  $('map').setAttribute('viewBox',`0 0 ${W} ${H}`); $('map').innerHTML=g; bindMap(); return;
+ }
+ const W=Math.max(760,$('mapWrap').clientWidth), cw=(W-40)/6, rh=46, H=rh*3+30, bw=Math.min(132,cw-14);
+ const px=id=>20+POS[id][0]*cw+cw/2, py=id=>14+POS[id][1]*rh+rh/2;
+ let g='';
+ for (const id in PRE) PRE[id].forEach(p=>{ const x1=px(p)+bw/2, y1=py(p), x2=px(id)-bw/2, y2=py(id), mx=(x1+x2)/2; g+=`<path d="M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="#2a3850" stroke-width="1.6"/>`; });
+ LESSONS.forEach(l=>{ const x=px(l.id), y=py(l.id), cur=L.id===l.id, done=progress[l.id]?.done, c=LVC[l.lv];
+  g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x-bw/2}" y="${y-15}" width="${bw}" height="30" rx="15" fill="${cur?c:done?'rgba(182,255,59,.12)':'#0b0f16'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x,y+4,`${l.n}. ${esc(l.title.length>9?l.title.slice(0,8)+'…':l.title)}${done?' ✓':''}`,{fs:12,c:cur?'#06080c':C.ink,w:700})}</g>`; });
+ g+=[1,2,3].map((v,i)=>`<circle cx="${W-200+i*66}" cy="${H-8}" r="5" fill="${LVC[v]}"/>`+T(W-190+i*66,H-4,LVN[v],{a:'start',fs:11})).join('');
+ $('map').setAttribute('viewBox',`0 0 ${W} ${H}`); $('map').innerHTML=g; bindMap();
+}
+function bindMap(){
+ $('map').querySelectorAll('.mnode').forEach(n=>{ const go=()=>{ if (location.hash==='#'+n.dataset.id) startLesson(n.dataset.id); else location.hash=n.dataset.id; }; n.onclick=go; n.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+}
+const plain=h=>String(h||'').replace(/<[^>]+>/g,'');
+function lessonHTML(){
+ if (!L.id){
+  const next=LESSONS.find(l=>!progress[l.id]?.done)||LESSONS[0];
+  return `<div class="lesson"><div class="kicker">// 확률 실험실</div><h2>어디서든 시작해요</h2><p class="say">위 지도에서 아무 레슨이나 눌러요. <b>기초</b>(연두) → <b>중급</b>(파랑) → <b>심화</b>(분홍) 순서지만, 아는 건 건너뛰어도 돼요. 모든 레슨은 <b>먼저 예측 → 실험으로 확인</b>.</p>
+  <div class="row"><button class="btn go" data-go="${next.id}">레슨 ${next.n}: ${esc(next.title)} 시작 ▸</button></div>
+  <p class="s" style="margin-top:14px">왼쪽(모바일은 아래) 실험 판은 언제든 직접 만져 봐도 돼요.</p></div>`;
+ }
+ const les=LES(L.id), st=les.steps[L.step];
+ let h=`<div class="lesson"><div class="kicker">// 레슨 ${les.n} / ${LESSONS.length}<span class="lv lv${les.lv}">${LVN[les.lv]}</span></div><h2>${esc(les.title)}</h2><div class="steps">${les.steps.map((_,i)=>`<i class="${i<L.step?'d':i===L.step?'c':''}"></i>`).join('')}</div>`;
+ if (!st){
+  const nx=LESSONS[LESSONS.indexOf(les)+1];
+  h+=`<p class="say"><b>레슨 완료 ✓</b></p><div class="key"><small>// 외우기</small>${esc(les.key)}</div>`;
+  h+=`<div class="row">${nx?`<button class="btn go" data-go="${nx.id}">다음: ${esc(nx.title)} ▸</button>`:''}<button class="btn" data-go="${les.id}">다시 하기</button></div>`;
+ } else if (st.say){
+  h+=`<p class="say">${st.say}</p><div class="row"><button class="btn go" data-next>다음 ▸</button></div>`;
+ } else if (st.q){
+  h+=`<p class="q">${st.q}</p>`+st.c.map((c,i)=>{ let cls=''; if(L.answered!==null){ if(i===st.a) cls='right'; else if(i===L.answered) cls='wrong'; } return `<button class="choice ${cls}" data-a="${i}" ${L.answered!==null?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(c)}</button>`; }).join('');
+  if (L.answered!==null){ const ok=L.answered===st.a; h+=`<div class="why ${ok?'':'no'}">${ok?'<b>맞아요.</b> ':'<b style="color:var(--red)">아쉬워요.</b> '}${st.why}</div><div class="row">${st.run?`<button class="btn ${L.ran?'':'go'}" data-run ${L.ran?'disabled':''}>▶ 실험으로 확인</button>`:''}<button class="btn ${st.run&&!L.ran?'':'go'}" data-next>다음 ▸</button></div>`; }
+  else h+=`<p class="hint">먼저 골라요. 틀려도 괜찮아요, 틀린 생각이 노트에 쌓여요.</p>`;
+ } else if (st.num!==undefined){
+  h+=`<p class="q">${st.num}</p><div class="numrow"><input id="numIn" inputmode="text" autocomplete="off" placeholder="예: 1/6, 0.17, 17%" value="${L.answered?esc(L.answered.raw):''}" ${L.answered?'disabled':''}><button class="btn go" data-num ${L.answered?'disabled':''}>확인</button></div><p class="hint" id="numMsg"></p>`;
+  if (L.answered){ h+=`<div class="why ${L.answered.ok?'':'no'}">${L.answered.ok?'<b>맞아요.</b> ':`<b style="color:var(--red)">정답은 ${fmt(st.ans,3)}.</b> `}${st.why}</div><div class="row">${st.run?`<button class="btn ${L.ran?'':'go'}" data-run ${L.ran?'disabled':''}>▶ 실험으로 확인</button>`:''}<button class="btn ${st.run&&!L.ran?'':'go'}" data-next>다음 ▸</button></div>`; }
+ } else if (st.goal){
+  const ok=L.answered==='ok';
+  h+=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'// 달성 ✓':'// 직접 해 보기'}</span>${st.goal}</div><p class="hint">힌트: ${esc(st.hint)}</p><div class="row">${ok?'<button class="btn go" data-next>다음 ▸</button>':'<button class="btn" data-skip>건너뛰기</button>'}</div>`;
+ }
+ h+=`<div class="links">노트: ${note(les.note,les.noteDir)}${XLINK[les.id].length?` · 연결: ${XLINK[les.id].map(([n,d])=>note(n,d)).join(', ')}`:''}</div></div>`;
+ return h;
+}
+const CARDS=[
+ {id:'and',f:'"A 그리고 B" 경우의 수 (예: 주사위 두 개)',b:'곱하기 (6 × 6 = 36)',m:'각각에 또 각각'},
+ {id:'comb',f:'순서 상관없이 5명 중 2명 뽑기',b:'5×4 ÷ 2 = 10',m:'순서 없으면 겹친 만큼 나누기'},
+ {id:'p',f:'확률을 세는 법 (모든 결과가 똑같이 나올 때)',b:'원하는 경우 ÷ 전체 경우',m:'칸 세기'},
+ {id:'not',f:'"A가 아닐 확률"',b:'1 − P(A)',m:'세지 말고 빼기'},
+ {id:'cond',f:'P(A | B) 읽는 법',b:'B인 것만 남기고, 그 안에서 A 비율',m:'조건 = 판 좁히기'},
+ {id:'flip',f:'P(A|B)와 P(B|A)는 같다?',b:'다르다',m:'비 → 젖음 ≠ 젖음 → 비'},
+ {id:'bayes',f:'베이즈: 양성 결과를 볼 때 제일 먼저 볼 것',b:'바탕 비율 (원래 얼마나 흔한가)',m:'증거 하나 = 믿음 한 번 고치기'},
+ {id:'ev',f:'기댓값 계산',b:'Σ 값 × 확률',m:'무한히 하면 한 번에 평균 얼마'},
+ {id:'die',f:'주사위 한 번의 기댓값',b:'3.5',m:'나올 수 없는 값이어도 OK'},
+ {id:'sd',f:'표준편차란?',b:'평균에서 보통 벗어나는 크기 (√분산)',m:'흔들림의 크기 = 위험'},
+ {id:'sqrtn',f:'n번 더하면 흔들림(표준편차)은?',b:'√n 배',m:'1년 변동성 ≈ 하루 × √252'},
+ {id:'rule',f:'정규분포 ±1σ, ±2σ, ±3σ',b:'68% · 95% · 99.7%',m:'육팔 구오 구구칠'},
+ {id:'lln',f:'큰 수의 법칙',b:'많이 하면 평균 → 기댓값',m:'되갚지 않고 희석된다'},
+ {id:'gambler',f:'앞면 5연속. 다음 뒷면 확률은?',b:'여전히 1/2',m:'동전은 기억이 없다'},
+ {id:'kelly',f:'이길 확률 p, 건 만큼 따고 잃는 게임의 최적 비율',b:'f = 2p − 1',m:'엣지가 있어도 몰빵은 파산'},
+];
+function pickCard(){ const sc=c=>(cardStat[c.id]?.box||0)*10+Math.random()*3; return [...CARDS].sort((a,b)=>sc(a)-sc(b))[0]; }
+function cardHTML(){
+ if (!cardCur) cardCur=pickCard().id;
+ const c=CARDS.find(x=>x.id===cardCur), st=cardStat[c.id]||{box:0}, learned=CARDS.filter(x=>(cardStat[x.id]?.box||0)>=2).length;
+ return `<p class="s mono">외운 카드 ${learned} / ${CARDS.length} · 이 카드 상자 ${st.box}</p><div class="card"><div class="f">${esc(c.f)}</div>${cardFlip?`<div class="b">${esc(c.b)}</div><div class="m">외우기: ${esc(c.m)}</div>`:''}</div>
+  <div class="row">${cardFlip?`<button class="btn go" data-card="1">알았다</button><button class="btn" data-card="0">몰랐다</button>`:`<button class="btn go" data-flip>뒤집기</button>`}</div><p class="hint">머릿속으로 답을 말해 보고 뒤집어요. 모르는 카드가 더 자주 나와요.</p>`;
+}
+function cheatHTML(){
+ const rows=[['경우의 수','A 그리고 B → 곱하기','순서 없으면 ÷ 겹친 수'],['확률','원하는 ÷ 전체','아닐 확률 = 1 − P'],['조건부','P(A|B) = P(A∩B) ÷ P(B)','판 좁히기'],['베이즈','P(A|B) = P(B|A)·P(A) ÷ P(B)','바탕 비율부터'],['기댓값','E[X] = Σ x·p(x)','한 번은 운, 여러 번은 기댓값'],['분산','Var = E[(X−평균)²]','표준편차 = √Var'],['합의 흔들림','σ(n번 합) = √n·σ','변동성 √시간'],['정규분포','±1σ 68 · ±2σ 95 · ±3σ 99.7','실제 시장은 꼬리가 두꺼움'],['큰 수의 법칙','n → ∞ 이면 평균 → E[X]','동전은 기억이 없다'],['켈리','f = 2p − 1 (건 만큼 따고 잃을 때)','몰빵은 파산']];
+ return `<div class="cheat"><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="mn">${esc(r[1])}</span><div class="an">${esc(r[2])}</div></td></tr>`).join('')}</table></div>`;
+}
+function logHTML(){
+ const bad=events.filter(e=>(e.kind==='predict'||e.kind==='num')&&!e.correct).slice(-12).reverse();
+ const tot=events.filter(e=>e.kind==='predict'||e.kind==='num'), ok=tot.filter(e=>e.correct).length;
+ return `<p class="s mono">예측 ${tot.length}번 · 맞힘 ${ok}번</p><p class="say" style="font-size:14px">틀린 예측은 노트의 "내가 틀렸던 생각"으로 옮겨요. 아래 버튼으로 기록을 복사해서 Claude에게 붙여 넣어도 돼요.</p>
+ <ul class="logl">${bad.length?bad.map(e=>`<li><span class="x">✗</span> ${esc(e.q)}<br><span class="s">내 답: ${esc(e.chose??e.input)} · 정답: ${esc(typeof e.answer==='number'?fmt(e.answer,3):e.answer)} · ${new Date(e.at).toLocaleString('ko-KR')}</span></li>`).join(''):'<li class="s">아직 틀린 예측이 없어요.</li>'}</ul>
+ <div class="row"><button class="btn go" data-copy>기록 복사 (JSON)</button><span class="hint" id="copyMsg"></span></div>`;
+}
+function renderPane(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('pane').innerHTML = tab==='lesson'?lessonHTML():tab==='cards'?cardHTML():tab==='cheat'?cheatHTML():logHTML();
+ const ni=$('numIn'); if (ni) ni.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) submitNum(); };
+}
+$('pane').addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+ if (t.dataset.a!==undefined) answer(+t.dataset.a);
+ else if (t.hasAttribute('data-next')) nextStep();
+ else if (t.hasAttribute('data-run')) runDemo();
+ else if (t.hasAttribute('data-num')) submitNum();
+ else if (t.hasAttribute('data-skip')){ record({kind:'skip',lesson:L.id,step:L.step}); nextStep(); }
+ else if (t.dataset.go){ if (location.hash==='#'+t.dataset.go) startLesson(t.dataset.go); else location.hash=t.dataset.go; }
+ else if (t.hasAttribute('data-flip')){ cardFlip=true; renderPane(); }
+ else if (t.dataset.card!==undefined){ const knew=t.dataset.card==='1', s=cardStat[cardCur]||{box:0,right:0,wrong:0}; s.box=knew?s.box+1:0; knew?s.right=(s.right||0)+1:s.wrong=(s.wrong||0)+1; cardStat[cardCur]=s; record({kind:'card',card:cardCur,knew}); cardCur=pickCard().id; cardFlip=false; renderPane(); }
+ else if (t.hasAttribute('data-copy')){ const txt=JSON.stringify(events.slice(-300),null,1); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>$('copyMsg').textContent='복사했어요').catch(()=>$('copyMsg').textContent='복사가 막혔어요'); }
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; renderPane(); });
+function renderLog(){ $('out').innerHTML=lines.slice(-60).map(h=>`<div class="l">${h}</div>`).join(''); $('out').scrollTop=1e9; }
+function renderAll(){ renderMap(); renderLab(); renderPane(); renderLog(); scheduleSave(); }
+
+// ================= 저장 =================
+let db=null, booted=false, saveTimer=null, saving=Promise.resolve();
+const LS='prob-lab-v1', DOC='state/v1';
+const info=h=>{ $('saveInfo').innerHTML=h; };
+function snapshot(){ return {LAB:JSON.stringify(LAB), L:JSON.stringify(L), progress:JSON.stringify(progress), cards:JSON.stringify(cardStat), lines:JSON.stringify(lines.slice(-60)), events:JSON.stringify(events.slice(-400)), savedAt:new Date().toISOString()}; }
+function restore(d){ try{ LAB=JSON.parse(d.LAB); L=JSON.parse(d.L); progress=JSON.parse(d.progress||'{}'); cardStat=JSON.parse(d.cards||'{}'); lines=JSON.parse(d.lines||'[]'); events=JSON.parse(d.events||'[]'); if(L.id&&!LES(L.id)) L={id:null,step:0,answered:null,ran:false,base:null}; return true; }catch(e){ return false; } }
+function scheduleSave(){
+ if (!booted) return; clearTimeout(saveTimer);
+ saveTimer=setTimeout(()=>{ const snap=snapshot();
+  if (db) saving=saving.then(()=>db.doc(DOC).set(snap)).then(()=>info('<b>●</b> 자동 저장됨')).catch(()=>info('저장 실패 · 닫으면 사라질 수 있어요'));
+  else { try{ localStorage.setItem(LS,JSON.stringify(snap)); info('<b>●</b> 이 브라우저에 저장됨'); }catch(e){ info('저장할 곳이 없어요'); } }
+ },500);
+}
+function record(ev){ if(!booted) return; ev.at=new Date().toISOString(); ev.v=1; events.push(ev); if(events.length>600) events=events.slice(-400); if(db) db.collection('events').add(ev).catch(()=>{}); scheduleSave(); }
+
+let rz; new ResizeObserver(()=>{ clearTimeout(rz); rz=setTimeout(()=>{ renderMap(); renderLab(); },80); }).observe(document.body);
+if (!(location.protocol==='file:'||location.hostname.endsWith('github.io')||location.pathname.includes('/learn/'))) $('hubLink').href='https://rhiejaebaek.github.io/learn/';
+log('# 시작 · 지도에서 레슨을 고르거나 실험 판을 바로 만져 보세요.');
+renderMap(); renderLab(); renderPane(); renderLog();
+(async()=>{
+ let saved=null;
+ try{ db = window.claude?.use ? await window.claude.use('db') : null; }catch(e){ db=null; }
+ if (db){ try{ const t=new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000)); const s=await Promise.race([db.doc(DOC).get(),t]); if(s.exists) saved=s.data(); }catch(e){ db=null; } }
+ if (!db){ try{ saved=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ saved=null; } }
+ if (saved&&restore(saved)) log(`# 이어서 · 지난 상태를 불러왔어요 (${new Date(saved.savedAt).toLocaleString('ko-KR')})`);
+ booted=true;
+ const fromHash=()=>{ const h=(location.hash||'').slice(1); if (LES(h)&&L.id!==h) startLesson(h); };
+ fromHash(); window.addEventListener('hashchange',fromHash);
+ renderAll();
+ info(db?'<b>●</b> 자동 저장 켜짐 · 예측, 오답까지 기록':'<b>●</b> 이 브라우저에 저장 · 예측, 오답까지 기록');
+ record({kind:'open',resumed:!!saved});
+})();
+}
+</script>
+</body>
+</html>
