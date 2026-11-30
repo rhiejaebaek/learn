@@ -124,7 +124,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding-blo
     <div class="top">
       <div>
         <h1>git<span>//</span>회로도</h1>
-        <p class="sub">커밋 그래프 놀이터 · 개념 지도에서 하나 고르고, 예측하고, 직접 쳐 보기</p>
+        <p class="sub">커밋 그래프 놀이터 · 개념 지도에서 하나 고르고, 예측하고, 직접 쳐 보기 <a id="hubLink" href="../../../" style="color:var(--mag)" hidden>← 허브</a></p>
       </div>
       <div id="saveInfo" class="mono">저장 상태 확인 중…</div>
     </div>
@@ -622,6 +622,7 @@ document.getElementById('undo').onclick=()=>{ if(history.length){ S=JSON.parse(h
 document.getElementById('sandbox').onclick=()=>{ history.push(JSON.stringify(S)); fresh(); L={id:null,step:0,base:null,answered:null,ran:false}; termLines.push({cmd:'# 자유 실습', x:'새 저장소에서 시작해요. 아무 명령이나 쳐 보세요.'}); renderAll(); record({kind:'sandbox'}); };
 let rz; new ResizeObserver(()=>{ clearTimeout(rz); rz=setTimeout(renderGraph,80); }).observe(document.getElementById('gwrap'));
 
+if (location.protocol==='file:'||location.hostname.endsWith('github.io')) document.getElementById('hubLink').hidden=false;
 fresh();
 termLines.push({cmd:'# 시작', x:'위 개념 지도에서 레슨을 고르거나, 여기에 바로 git 명령을 쳐 보세요. ↑ 키로 이전 명령을 불러올 수 있어요.'});
 renderGraph(); renderTerm(); renderPane();
@@ -631,7 +632,10 @@ renderGraph(); renderTerm(); renderPane();
   if (db){ try { const t=new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000)); const s=await Promise.race([db.doc(DOC).get(),t]); if(s.exists) saved=s.data(); } catch(e){ db=null; } }
   if (!db){ try{ saved=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){ saved=null; } }
   if (saved && restore(saved)) termLines.push({cmd:'# 이어서', x:`지난 상태를 불러왔어요 (${new Date(saved.savedAt).toLocaleString('ko-KR')}).`});
-  booted=true; renderAll();
+  booted=true;
+  const fromHash=()=>{ const h=(location.hash||'').slice(1); if (LESSONS.some(l=>l.id===h) && L.id!==h) startLesson(h); };
+  fromHash(); window.addEventListener('hashchange', fromHash);
+  renderAll();
   info(db?'<b>●</b> 자동 저장 켜짐 · 입력, 예측, 틀린 것까지 기록':'<b>●</b> 이 브라우저에만 저장');
   record({kind:'open', resumed:!!saved});
 })();
