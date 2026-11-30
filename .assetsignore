@@ -8,3 +8,5 @@ wrangler.jsonc
 deploy
 node_modules
 .wrangler
+_site
+.quartz

@@ -2,7 +2,8 @@
 
 직접 만들어 보면서 배우는 저장소. 이 폴더 전체가 **Obsidian vault**(노트 보관함)이고, 동시에 **웹사이트**예요.
 
-- 웹으로 보기: [허브 페이지](https://rhiejaebaek.github.io/learn/) (마인드맵 → 주제 → 연습 페이지, 모바일 OK)
+- 웹으로 보기: [learn.rhiejaebaek.xyz](https://learn.rhiejaebaek.xyz/) (마인드맵 → 주제 → 연습 페이지, 모바일 OK)
+- 위키로 보기: [learn.rhiejaebaek.xyz/wiki](https://learn.rhiejaebaek.xyz/wiki/) (노트를 웹에서. `[[링크]]`, 백링크, 연결 그래프)
 - 노트로 보기: Obsidian에서 이 폴더를 vault로 열고 [[HOME]]부터. 노트끼리 `[[위키링크]]`로 이어져 있어요.
 
 ## 구조
@@ -24,7 +25,7 @@ learn/
 
 ## 배포
 
-- `main`에 머지되면 GitHub Action(`.github/workflows/deploy.yml`)이 Cloudflare에 올려요 → `learn.rhiejaebaek.xyz` (설정: `wrangler.jsonc`).
+- `main`에 푸시되면 GitHub Action(`.github/workflows/deploy.yml`)이 `deploy/build.sh`로 사이트를 만들고(노트 → Quartz 위키 `/wiki`) Cloudflare에 올려요 → `learn.rhiejaebaek.xyz` (설정: `wrangler.jsonc`, 위키 모양: `deploy/wiki/`).
 - GitHub Pages 주소(`rhiejaebaek.github.io/learn`)도 그대로 열려요.
 
 ## 규칙

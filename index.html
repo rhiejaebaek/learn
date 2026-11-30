@@ -59,11 +59,14 @@ footer{color:var(--muted);font-size:13px;padding-block:0 32px}
   <div class="fig" id="fig"><svg id="map" role="img" aria-label="학습 마인드맵"></svg></div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </main>
-<footer>노트 버전: 이 저장소를 Obsidian vault로 열고 HOME 노트부터. 연습 페이지의 진행 상황은 이 브라우저에 저장돼요.</footer>
+<footer><a href="wiki/" id="wikiLink">위키로 보기 ▸</a> (노트를 웹에서, [[링크]]·백링크·그래프) · 노트 버전: 이 저장소를 Obsidian vault로 열고 HOME 노트부터. 연습 페이지의 진행 상황은 이 브라우저에 저장돼요.</footer>
 </div>
 <script>
 {
 const GH='https://github.com/rhiejaebaek/learn/blob/main/';
+// 노트 링크: 웹 위키(/wiki, Cloudflare)로. GitHub Pages 주소에는 위키가 없어서 GitHub 원본으로.
+const ONGH=location.hostname.endsWith('github.io')||location.protocol==='file:';
+const noteUrl=path=>ONGH?GH+path:'wiki/'+path.replace(/\.md$/,'').split('/').map(x=>encodeURIComponent(x.replace(/ /g,'-'))).join('/');
 const DATA = {id:'home', name:'HOME', kids:[
   {id:'dev', name:'개발', color:'#00e5ff', desc:'도구와 프로그래밍. 손에 익히는 것부터.', note:'dev/dev.md', kids:[
     {id:'git', name:'git', status:'wip', desc:'프로젝트의 사진첩. 사진(커밋)에 이름표(브랜치)를 붙여 관리해요. 외울 규칙: 숨은 주어는 언제나 HEAD.', note:'dev/git/git.md', dir:'dev/git/', practice:'dev/git/practice/', lsKey:'git-playground-v2', kids:[
@@ -223,7 +226,7 @@ function panel(){
   } else if (!n.parent.parent){
     h=`<div class="kick" style="color:${n.color}">// 영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
     h+= n.kids.length ? `<ul class="list">${n.kids.map((t,i)=>`<li><span><span class="t"><a href="#" data-p="${t.id}" style="color:inherit;text-decoration:none">${i+1}. ${esc(t.full||t.name)} ▸</a></span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;
-    h+=`<a class="btn" href="${GH+n.note}">노트 보기</a>`;
+    h+=`<a class="btn" href="${noteUrl(n.note)}">노트 보기</a>`;
   } else {
     const a=n.parent, prog=n.lsKey?progressOf(n):{};
     h=`<div class="kick" style="color:${a.color}">// ${esc(a.name)} · 주제</div><h2>${esc(n.full||n.name)}</h2><p>${esc(n.desc)}</p>`;
@@ -232,16 +235,17 @@ function panel(){
       const xref=c=>(c.x||[]).filter(nm=>LOC[nm]).map(nm=>{ const t=all[LOC[nm]]; return `<a href="#" data-p="${t.id}" style="color:${t.parent.color}">↔ ${esc(nm)}</a>`; }).join(' ');
       if (n.practice) h+=`<p class="s mono">레슨 ${done} / ${n.kids.length} 완료 (이 브라우저 기준)</p>`;
       else h+=`<p class="s mono">개념 ${n.kids.length}개 · 아직 연습 페이지 없음</p>`;
-      h+=`<ul class="list">${n.kids.map((c,i)=>`<li><span><span class="t">${i+1}. ${esc(c.name)}</span><br><span class="s">${esc(c.one)}</span>${c.x?`<br><span class="s">${xref(c)}</span>`:''}</span><span class="lk">${n.practice?`<a href="${n.practice}#${c.id}">레슨</a> · `:''}<a href="${GH}${n.dir}${encodeURIComponent(c.name)}.md">노트</a>${prog[c.id]?.done?' <span class="tag done">✓</span>':''}</span></li>`).join('')}</ul>`;
+      h+=`<ul class="list">${n.kids.map((c,i)=>`<li><span><span class="t">${i+1}. ${esc(c.name)}</span><br><span class="s">${esc(c.one)}</span>${c.x?`<br><span class="s">${xref(c)}</span>`:''}</span><span class="lk">${n.practice?`<a href="${n.practice}#${c.id}">레슨</a> · `:''}<a href="${noteUrl(n.dir+c.name+'.md')}">노트</a>${prog[c.id]?.done?' <span class="tag done">✓</span>':''}</span></li>`).join('')}</ul>`;
       const tl=topicLinks(n.id); if (tl.length) h+=`<p class="s">이어진 주제: ${tl.map(id=>`<a href="#" data-p="${id}" style="color:${all[id].parent.color}">${esc(all[id].full||all[id].name)}</a>`).join(' · ')}</p>`;
     }
     if (n.practice) h+=`<a class="btn go" href="${n.practice}">연습 페이지 열기 ▸</a>`;
-    if (n.note) h+=`<a class="btn" href="${GH+n.note}">노트 보기</a>`;
+    if (n.note) h+=`<a class="btn" href="${noteUrl(n.note)}">노트 보기</a>`;
     if (!n.kids && !n.practice) h+=`<p class="s">아직 시작 전이에요.</p>`;
   }
   p.innerHTML=h;
   p.querySelectorAll('[data-p]').forEach(x=>x.onclick=e=>{ e.preventDefault(); pick(x.dataset.p); });
 }
+if (ONGH) document.getElementById('wikiLink').href='https://learn.rhiejaebaek.xyz/wiki/';
 const ro=new ResizeObserver(()=>draw()); ro.observe(fig);
 draw(); panel();
 }

@@ -1,0 +1,59 @@
+@use "./base.scss";
+
+// learn 사이버펑크 터미널 스타일
+body {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 20% 0%, rgba(255, 43, 214, 0.07), transparent 45%),
+    var(--light);
+}
+.page-title a {
+  color: var(--tertiary) !important;
+  text-shadow: 0 0 16px rgba(255, 43, 214, 0.5);
+  font-weight: 800;
+}
+h1.article-title,
+article h1 {
+  color: #00e5ff;
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.4);
+  letter-spacing: -0.02em;
+}
+article h2 {
+  color: var(--tertiary);
+  border-bottom: 1px solid var(--lightgray);
+  padding-bottom: 0.2rem;
+}
+article blockquote {
+  border-left: 3px solid #ffb020;
+  background: rgba(255, 176, 32, 0.06);
+  border-radius: 0 8px 8px 0;
+  padding: 0.4rem 1rem;
+}
+article blockquote strong {
+  color: #ffb020;
+}
+article strong {
+  color: #b6ff3b;
+}
+a.internal {
+  background: rgba(0, 229, 255, 0.07);
+  border-radius: 4px;
+}
+a.internal.broken {
+  color: var(--gray);
+  opacity: 0.7;
+}
+code {
+  color: #00e5ff;
+}
+table th {
+  color: var(--tertiary);
+}
+small {
+  color: var(--gray);
+  font-family: "JetBrains Mono", monospace;
+}
+.graph > .graph-outer {
+  border-color: var(--lightgray);
+  background: #04060a;
+}
