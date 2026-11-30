@@ -81,16 +81,16 @@ const DATA = {id:'home', name:'HOME', kids:[
     {id:'nvim', name:'nvim', status:'todo', desc:'키보드만으로 쓰는 편집기.'},
   ]},
   {id:'math', name:'수학', color:'#ff2bd6', desc:'퀀트에 필요한 수학만, 필요한 순서대로. 확률이 출발점이에요.', note:'math/math.md', kids:[
-    {id:"probability", name:"확률", full:"확률", status:'todo', desc:"불확실한 일을 숫자로 다루기. 퀀트의 모든 것이 여기서 시작해요.", note:"math/probability/probability.md", dir:"math/probability/", kids:[
-      {id:"probability-0", name:"경우의 수", one:"세는 법부터. 순서 있으면 순열, 없으면 조합"},
-      {id:"probability-1", name:"확률", one:"원하는 경우 ÷ 전체 경우", pre:["경우의 수"]},
-      {id:"probability-2", name:"조건부 확률", one:"\"~라는 걸 알 때\" 세상이 좁아진다", pre:["확률"]},
-      {id:"probability-3", name:"베이즈 정리", one:"증거를 보면 믿음을 고친다", pre:["조건부 확률"]},
-      {id:"probability-4", name:"확률변수", one:"결과에 숫자 붙이기", pre:["확률"]},
-      {id:"probability-5", name:"기댓값", one:"무한히 반복하면 평균 얼마?", x:["엣지", "수익률"], pre:["확률변수"]},
-      {id:"probability-6", name:"분산과 표준편차", one:"평균에서 얼마나 흩어지나", x:["변동성"], pre:["기댓값"]},
-      {id:"probability-7", name:"정규분포", one:"가운데 볼록한 종 모양", x:["랜덤 워크"], pre:["분산과 표준편차"]},
-      {id:"probability-8", name:"큰 수의 법칙", one:"많이 해 보면 평균이 기댓값으로", x:["백테스트"], pre:["기댓값"]}
+    {id:"probability", name:"확률", full:"확률", status:'wip', desc:"불확실한 일을 숫자로 다루기. 퀀트의 모든 것이 여기서 시작해요.", note:"math/probability/probability.md", dir:"math/probability/", practice:"math/probability/practice/", lsKey:"prob-lab-v1", kids:[
+      {id:"count", name:"경우의 수", one:"세는 법부터. 순서 있으면 순열, 없으면 조합"},
+      {id:"prob", name:"확률", one:"원하는 경우 ÷ 전체 경우", pre:["경우의 수"]},
+      {id:"cond", name:"조건부 확률", one:"\"~라는 걸 알 때\" 세상이 좁아진다", pre:["확률"]},
+      {id:"bayes", name:"베이즈 정리", one:"증거를 보면 믿음을 고친다", pre:["조건부 확률"]},
+      {id:"rv", name:"확률변수", one:"결과에 숫자 붙이기", pre:["확률"]},
+      {id:"ev", name:"기댓값", one:"무한히 반복하면 평균 얼마?", x:["엣지", "수익률"], pre:["확률변수"]},
+      {id:"var", name:"분산과 표준편차", one:"평균에서 얼마나 흩어지나", x:["변동성"], pre:["기댓값"]},
+      {id:"normal", name:"정규분포", one:"가운데 볼록한 종 모양", x:["랜덤 워크"], pre:["분산과 표준편차"]},
+      {id:"lln", name:"큰 수의 법칙", one:"많이 해 보면 평균이 기댓값으로", x:["백테스트"], pre:["기댓값"]}
     ]},
     {id:"statistics", name:"통계", full:"통계", status:'todo', desc:"일부 데이터로 전체를 추측하고, 그 추측을 얼마나 믿을지 정하기.", note:"math/statistics/statistics.md", dir:"math/statistics/", kids:[
       {id:"statistics-0", name:"표본과 모집단", one:"한 숟갈 맛보고 국 전체 판단", pre:["확률"]},
@@ -219,7 +219,7 @@ function pick(id){ sel=id; draw(); panel(); if (fig.clientWidth<900) document.ge
 function panel(){
   const n=all[sel], p=document.getElementById('panel'); let h='';
   if (n.id==='home'){
-    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
+    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>과 <b>확률</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
   } else if (!n.parent.parent){
     h=`<div class="kick" style="color:${n.color}">// 영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
     h+= n.kids.length ? `<ul class="list">${n.kids.map((t,i)=>`<li><span><span class="t"><a href="#" data-p="${t.id}" style="color:inherit;text-decoration:none">${i+1}. ${esc(t.full||t.name)} ▸</a></span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;

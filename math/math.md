@@ -21,7 +21,7 @@ graph LR
 
 | 순서 | 주제 | 상태 | 한 줄 |
 |---|---|---|---|
-| 1 | [[probability\|확률]] | 예정 | 불확실한 일을 숫자로. 기댓값, 분산, 정규분포 |
+| 1 | [[probability\|확률]] | 진행 중 · [실험실](https://rhiejaebaek.github.io/learn/math/probability/practice/) | 불확실한 일을 숫자로. 기댓값, 분산, 정규분포 |
 | 2 | [[statistics\|통계]] | 예정 | 일부 데이터로 전체 추측하기. 상관, 회귀, 검정 |
 | 3 | [[calculus\|미적분]] | 예정 | 변화 다루기. 지수·로그, 미분, 최적화 |
 | 4 | [[linear-algebra\|선형대수]] | 예정 | 숫자 묶음(벡터, 행렬). 여러 자산 한 번에 계산 |

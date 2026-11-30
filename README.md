@@ -22,6 +22,11 @@ learn/
 └── quant/              ← 영역: 퀀트 (risk-return/ portfolio/ strategy/)
 ```
 
+## 배포
+
+- `main`에 머지되면 GitHub Action(`.github/workflows/deploy.yml`)이 Cloudflare에 올려요 → `learn.rhiejaebaek.xyz` (설정: `wrangler.jsonc`).
+- GitHub Pages 주소(`rhiejaebaek.github.io/learn`)도 그대로 열려요.
+
 ## 규칙
 
 1. **영역 → 주제 → 개념** 순서로 폴더와 노트를 만들어요. 주제 폴더 이름은 날짜가 아니라 주제 이름.
@@ -37,7 +42,7 @@ learn/
 | 영역 | 주제 | 한 줄 요약 | 연습 | 마지막 세션 |
 |------|------|-----------|------|------------|
 | 개발 | [git](dev/git/git.md) | 커밋 그래프와 이름표(브랜치, HEAD)로 버전 관리 이해하기 | [놀이터](https://rhiejaebaek.github.io/learn/dev/git/practice/) | 2026-11-30 |
-| 수학 | [확률](math/probability/probability.md) | 불확실한 일을 숫자로. 기댓값, 분산, 정규분포 | | 예정 |
+| 수학 | [확률](math/probability/probability.md) | 불확실한 일을 숫자로. 기댓값, 분산, 정규분포 | [실험실](https://rhiejaebaek.github.io/learn/math/probability/practice/) | 2026-11-30 |
 | 수학 | [통계](math/statistics/statistics.md) | 일부 데이터로 전체 추측. 상관, 회귀, 검정 | | 예정 |
 | 수학 | [미적분](math/calculus/calculus.md) | 변화 다루기. 지수·로그, 미분, 최적화 | | 예정 |
 | 수학 | [선형대수](math/linear-algebra/linear-algebra.md) | 벡터와 행렬로 여러 자산 한 번에 | | 예정 |

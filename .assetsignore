@@ -1,0 +1,10 @@
+.git
+.github
+.obsidian
+.trash
+.gitignore
+.assetsignore
+wrangler.jsonc
+deploy
+node_modules
+.wrangler
