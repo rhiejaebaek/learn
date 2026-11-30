@@ -66,7 +66,7 @@ footer{color:var(--muted);font-size:13px;padding-block:0 32px}
 const GH='https://github.com/rhiejaebaek/learn/blob/main/';
 const DATA = {id:'home', name:'HOME', kids:[
   {id:'dev', name:'개발', color:'#00e5ff', desc:'도구와 프로그래밍. 손에 익히는 것부터.', note:'dev/dev.md', kids:[
-    {id:'git', name:'git', status:'wip', desc:'프로젝트의 사진첩. 사진(커밋)에 이름표(브랜치)를 붙여 관리해요. 외울 규칙: 숨은 주어는 언제나 HEAD.', note:'dev/git/git.md', practice:'dev/git/practice/', lsKey:'git-playground-v2', kids:[
+    {id:'git', name:'git', status:'wip', desc:'프로젝트의 사진첩. 사진(커밋)에 이름표(브랜치)를 붙여 관리해요. 외울 규칙: 숨은 주어는 언제나 HEAD.', note:'dev/git/git.md', dir:'dev/git/', practice:'dev/git/practice/', lsKey:'git-playground-v2', kids:[
       {id:'commit', name:'커밋', one:'찰칵. 메시지는 -m'},
       {id:'branch', name:'브랜치', one:'이름표 붙이기, 이동은 안 함'},
       {id:'head', name:'HEAD', one:'내 위치 핀'},
@@ -80,14 +80,97 @@ const DATA = {id:'home', name:'HOME', kids:[
     {id:'sql', name:'SQL', status:'todo', desc:'데이터베이스에 질문하는 언어. 퀀트의 데이터 처리와 이어져요.'},
     {id:'nvim', name:'nvim', status:'todo', desc:'키보드만으로 쓰는 편집기.'},
   ]},
-  {id:'math', name:'수학', color:'#ff2bd6', desc:'아직 주제가 없어요. 확률, 통계, 선형대수가 퀀트의 바탕이 돼요.', note:'math/math.md', kids:[]},
-  {id:'economics', name:'경제학', color:'#b6ff3b', desc:'아직 주제가 없어요. 시장과 가격이 움직이는 이유를 다뤄요.', note:'economics/economics.md', kids:[]},
-  {id:'quant', name:'퀀트', color:'#ffb020', desc:'수학과 데이터로 투자 판단을 하는 일. 수학, 경제학, 개발이 만나는 곳.', note:'quant/quant.md', kids:[]},
+  {id:'math', name:'수학', color:'#ff2bd6', desc:'퀀트에 필요한 수학만, 필요한 순서대로. 확률이 출발점이에요.', note:'math/math.md', kids:[
+    {id:"probability", name:"확률", full:"확률", status:'todo', desc:"불확실한 일을 숫자로 다루기. 퀀트의 모든 것이 여기서 시작해요.", note:"math/probability/probability.md", dir:"math/probability/", kids:[
+      {id:"probability-0", name:"경우의 수", one:"세는 법부터. 순서 있으면 순열, 없으면 조합"},
+      {id:"probability-1", name:"확률", one:"원하는 경우 ÷ 전체 경우", pre:["경우의 수"]},
+      {id:"probability-2", name:"조건부 확률", one:"\"~라는 걸 알 때\" 세상이 좁아진다", pre:["확률"]},
+      {id:"probability-3", name:"베이즈 정리", one:"증거를 보면 믿음을 고친다", pre:["조건부 확률"]},
+      {id:"probability-4", name:"확률변수", one:"결과에 숫자 붙이기", pre:["확률"]},
+      {id:"probability-5", name:"기댓값", one:"무한히 반복하면 평균 얼마?", x:["엣지", "수익률"], pre:["확률변수"]},
+      {id:"probability-6", name:"분산과 표준편차", one:"평균에서 얼마나 흩어지나", x:["변동성"], pre:["기댓값"]},
+      {id:"probability-7", name:"정규분포", one:"가운데 볼록한 종 모양", x:["랜덤 워크"], pre:["분산과 표준편차"]},
+      {id:"probability-8", name:"큰 수의 법칙", one:"많이 해 보면 평균이 기댓값으로", x:["백테스트"], pre:["기댓값"]}
+    ]},
+    {id:"statistics", name:"통계", full:"통계", status:'todo', desc:"일부 데이터로 전체를 추측하고, 그 추측을 얼마나 믿을지 정하기.", note:"math/statistics/statistics.md", dir:"math/statistics/", kids:[
+      {id:"statistics-0", name:"표본과 모집단", one:"한 숟갈 맛보고 국 전체 판단", pre:["확률"]},
+      {id:"statistics-1", name:"중심극한정리", one:"평균들을 모으면 종 모양이 된다", pre:["정규분포", "큰 수의 법칙", "표본과 모집단"]},
+      {id:"statistics-2", name:"신뢰구간", one:"\"이 범위 안에 있을 것 같다\"", pre:["중심극한정리"]},
+      {id:"statistics-3", name:"가설검정", one:"우연일까, 진짜일까?", x:["과최적화"], pre:["신뢰구간"]},
+      {id:"statistics-4", name:"상관관계", one:"같이 움직이나? -1 ~ +1", x:["분산투자"], pre:["분산과 표준편차"]},
+      {id:"statistics-5", name:"회귀분석", one:"점들 사이에 가장 그럴듯한 선 긋기", x:["베타"], pre:["상관관계"]}
+    ]},
+    {id:"calculus", name:"미적분", full:"미적분", status:'todo', desc:"변화를 다루는 수학. 미분은 순간 변화, 적분은 쌓인 양.", note:"math/calculus/calculus.md", dir:"math/calculus/", kids:[
+      {id:"calculus-0", name:"함수", one:"입력 → 출력 기계"},
+      {id:"calculus-1", name:"지수와 로그", one:"곱하기 반복 ↔ 몇 번 곱했나", x:["복리", "로그 수익률"], pre:["함수"]},
+      {id:"calculus-2", name:"미분", one:"지금 이 순간의 기울기", x:["한계", "탄력성"], pre:["함수"]},
+      {id:"calculus-3", name:"최적화", one:"꼭대기에선 기울기가 0", x:["효율적 투자선", "켈리 기준"], pre:["미분"]},
+      {id:"calculus-4", name:"적분", one:"잘게 쪼개서 쌓기", pre:["미분"]}
+    ]},
+    {id:"linear-algebra", name:"선형대수", full:"선형대수", status:'todo', desc:"숫자를 묶음(벡터, 행렬)으로 다루기. 자산 여러 개를 한 번에 계산할 때 필요해요.", note:"math/linear-algebra/linear-algebra.md", dir:"math/linear-algebra/", kids:[
+      {id:"linear-algebra-0", name:"벡터", one:"숫자 목록 = 화살표"},
+      {id:"linear-algebra-1", name:"행렬", one:"숫자 표 = 변환 기계", pre:["벡터"]},
+      {id:"linear-algebra-2", name:"행렬 곱셈", one:"가로 줄 × 세로 줄", pre:["행렬"]},
+      {id:"linear-algebra-3", name:"공분산 행렬", one:"자산끼리 같이 흔들리는 정도 표", x:["효율적 투자선"], pre:["행렬 곱셈", "상관관계"]}
+    ]}
+  ]},
+  {id:'economics', name:'경제학', color:'#b6ff3b', desc:'가격과 돈이 왜 그렇게 움직이는지. 금융 기초가 퀀트로 가는 다리예요.', note:'economics/economics.md', kids:[
+    {id:"micro", name:"미시", full:"미시경제", status:'todo', desc:"한 사람, 한 회사, 한 시장이 어떻게 선택하는지.", note:"economics/micro/micro.md", dir:"economics/micro/", kids:[
+      {id:"micro-0", name:"기회비용", one:"진짜 비용 = 포기한 것"},
+      {id:"micro-1", name:"한계", one:"하나 더 하면 뭐가 달라지나", x:["미분"], pre:["기회비용"]},
+      {id:"micro-2", name:"수요와 공급", one:"사려는 힘 vs 팔려는 힘", pre:["한계"]},
+      {id:"micro-3", name:"균형 가격", one:"두 선이 만나는 곳", pre:["수요와 공급"]},
+      {id:"micro-4", name:"탄력성", one:"가격이 1% 오르면 몇 % 덜 사나", x:["미분"], pre:["수요와 공급"]}
+    ]},
+    {id:"macro", name:"거시", full:"거시경제", status:'todo', desc:"나라 경제 전체: 성장, 물가, 금리, 경기.", note:"economics/macro/macro.md", dir:"economics/macro/", kids:[
+      {id:"macro-0", name:"GDP", one:"나라가 1년에 만든 것 총합"},
+      {id:"macro-1", name:"인플레이션", one:"돈의 가치가 녹는 속도", pre:["GDP"]},
+      {id:"macro-2", name:"금리", one:"돈을 빌리는 값", x:["현재가치"], pre:["인플레이션"]},
+      {id:"macro-3", name:"통화정책", one:"중앙은행의 금리 다이얼", pre:["금리"]},
+      {id:"macro-4", name:"경기 순환", one:"호황 → 후퇴 → 불황 → 회복", pre:["GDP", "통화정책"]}
+    ]},
+    {id:"finance", name:"금융 기초", full:"금융 기초", status:'todo', desc:"돈과 시간, 위험의 관계. 경제학과 퀀트를 잇는 다리.", note:"economics/finance/finance.md", dir:"economics/finance/", kids:[
+      {id:"finance-0", name:"복리", one:"이자에 또 이자가 붙는다", x:["지수와 로그"]},
+      {id:"finance-1", name:"현재가치", one:"내년 100만 원은 오늘 얼마?", pre:["복리", "금리"]},
+      {id:"finance-2", name:"채권", one:"돈 빌려주고 받는 차용증", pre:["현재가치"]},
+      {id:"finance-3", name:"주식", one:"회사의 한 조각", pre:["현재가치"]},
+      {id:"finance-4", name:"위험과 수익의 교환", one:"더 벌려면 더 흔들림을 견뎌야", x:["변동성", "CAPM"], pre:["주식", "채권"]},
+      {id:"finance-5", name:"효율적 시장 가설", one:"가격엔 이미 다 들어 있다?", x:["랜덤 워크", "엣지"], pre:["주식"]}
+    ]}
+  ]},
+  {id:'quant', name:'퀀트', color:'#ffb020', desc:'수학과 데이터로 투자 판단을 하는 일. 수학, 경제학, 개발이 만나는 곳.', note:'quant/quant.md', kids:[
+    {id:"risk-return", name:"수익·위험", full:"수익과 위험", status:'todo', desc:"전략을 숫자로 평가하기: 얼마나 벌고, 얼마나 흔들렸나.", note:"quant/risk-return/risk-return.md", dir:"quant/risk-return/", kids:[
+      {id:"risk-return-0", name:"수익률", one:"얼마 벌었나를 %로", x:["기댓값"], pre:["복리"]},
+      {id:"risk-return-1", name:"로그 수익률", one:"기간끼리 그냥 더해지는 수익률", pre:["수익률", "지수와 로그"]},
+      {id:"risk-return-2", name:"변동성", one:"수익률이 얼마나 출렁이나", pre:["수익률", "분산과 표준편차"]},
+      {id:"risk-return-3", name:"샤프 비율", one:"흔들림 1당 얼마 벌었나", pre:["변동성"]},
+      {id:"risk-return-4", name:"최대 낙폭", one:"꼭대기에서 바닥까지 최악의 하락", pre:["수익률"]},
+      {id:"risk-return-5", name:"랜덤 워크", one:"가격은 술 취한 걸음?", x:["효율적 시장 가설"], pre:["확률변수", "정규분포"]}
+    ]},
+    {id:"strategy", name:"백테스트", full:"전략과 백테스트", status:'todo', desc:"규칙으로 사고팔기, 그리고 과거 데이터로 시험하기.", note:"quant/strategy/strategy.md", dir:"quant/strategy/", kids:[
+      {id:"strategy-0", name:"엣지", one:"기댓값이 플러스인 우위", x:["효율적 시장 가설"], pre:["기댓값"]},
+      {id:"strategy-1", name:"켈리 기준", one:"엣지가 있어도 몰빵은 파산", x:["최적화"], pre:["엣지", "로그 수익률"]},
+      {id:"strategy-2", name:"모멘텀", one:"오르던 게 계속 오른다", pre:["수익률"]},
+      {id:"strategy-3", name:"평균 회귀", one:"멀리 간 건 돌아온다", pre:["정규분포"]},
+      {id:"strategy-4", name:"백테스트", one:"과거로 보내서 시험 운전", x:["SQL"], pre:["수익률", "큰 수의 법칙"]},
+      {id:"strategy-5", name:"과최적화", one:"과거 시험지 답만 외운 전략", pre:["백테스트", "가설검정"]}
+    ]},
+    {id:"portfolio", name:"포트폴리오", full:"포트폴리오", status:'todo', desc:"여러 자산을 섞어 위험을 줄이기.", note:"quant/portfolio/portfolio.md", dir:"quant/portfolio/", kids:[
+      {id:"portfolio-0", name:"분산투자", one:"계란을 여러 바구니에", pre:["상관관계", "변동성"]},
+      {id:"portfolio-1", name:"효율적 투자선", one:"같은 위험이면 가장 많이 버는 조합들", pre:["분산투자", "공분산 행렬", "최적화"]},
+      {id:"portfolio-2", name:"베타", one:"시장이 1 움직일 때 나는 몇?", pre:["회귀분석"]},
+      {id:"portfolio-3", name:"CAPM", one:"베타만큼만 보상받는다", pre:["베타", "위험과 수익의 교환"]}
+    ]}
+  ]},
 ]};
-const LINKS=[['quant','math'],['quant','economics'],['quant','dev']];
-const CNAME={commit:'커밋',branch:'브랜치',head:'HEAD',merge:'머지',ff:'빨리 감기',detached:'분리된 HEAD',reset:'reset',rebase:'rebase'};
+const AREA_LINKS=[['quant','math'],['quant','economics'],['quant','dev']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const all={}; (function walk(n,p){ n.parent=p; all[n.id]=n; (n.kids||[]).forEach(k=>walk(k,n)); })(DATA,null);
+// 개념 이름 → 주제. 개념의 pre(먼저 볼 것)와 x(다른 분야 연결)가 다른 주제를 가리키면 주제끼리 점선으로 이어요.
+const LOC={SQL:'sql'}; DATA.kids.forEach(a=>a.kids.forEach(t=>(t.kids||[]).forEach(c=>LOC[c.name]=t.id)));
+const TLINKS=[]; { const seen=new Set();
+  DATA.kids.forEach(a=>a.kids.forEach(t=>(t.kids||[]).forEach(c=>[...(c.pre||[]),...(c.x||[])].forEach(nm=>{ const o=LOC[nm]; if(!o||o===t.id) return; const k=[t.id,o].sort().join('|'); if(!seen.has(k)){ seen.add(k); TLINKS.push([t.id,o]); } })))); }
+const topicLinks=id=>TLINKS.filter(l=>l.includes(id)).map(l=>l[0]===id?l[1]:l[0]);
 function progressOf(t){ try { const d=JSON.parse(localStorage.getItem(t.lsKey)||'null'); return d?JSON.parse(d.progress||'{}'):{}; } catch(e){ return {}; } }
 let sel='git';
 const svg=document.getElementById('map'), fig=document.getElementById('fig');
@@ -95,10 +178,12 @@ const svg=document.getElementById('map'), fig=document.getElementById('fig');
 function layout(W,H){
   const pos={}, narrow=W<640;
   if (!narrow){
-    const cx=W/2, cy=H/2, R1=Math.min(W,H)*.27, R2=Math.min(W,H)*.2;
-    pos.home=[cx,cy];
-    DATA.kids.forEach((a,i)=>{ const ang=-Math.PI/2+i*Math.PI*2/DATA.kids.length+Math.PI/4; const ax=cx+Math.cos(ang)*R1*1.25, ay=cy+Math.sin(ang)*R1; pos[a.id]=[ax,ay];
-      const n=a.kids.length; a.kids.forEach((t,j)=>{ const sp=Math.min(1.6,0.55*n), aa=ang+(n>1?(j/(n-1)-.5)*sp:0); pos[t.id]=[ax+Math.cos(aa)*R2*1.2, ay+Math.sin(aa)*R2]; });
+    // 영역은 네 모서리, 주제는 바깥쪽에 세로로 줄 세우기 (겹치지 않게)
+    const cx=W/2, cy=H/2; pos.home=[cx,cy];
+    DATA.kids.forEach((a,i)=>{ const sx=[1,1,-1,-1][i], sy=[-1,1,1,-1][i];
+      const ax=cx+sx*W*.15, ay=cy+sy*H*.25; pos[a.id]=[ax,ay];
+      const n=a.kids.length, gap=Math.min(56,H*.11);
+      a.kids.forEach((t,j)=>{ pos[t.id]=[ax+sx*W*.21, ay+(j-(n-1)/2)*gap]; });
     });
     return {pos, H};
   }
@@ -114,7 +199,8 @@ function draw(){
   const narrow=W<640;
   let g=`<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   const line=(a,b,col,dash,op)=>{ const [x1,y1]=pos[a],[x2,y2]=pos[b]; const mx=(x1+x2)/2; return `<path d="M${x1},${y1}C${narrow?x1:mx},${narrow?y2:y1} ${narrow?x1:mx},${y2} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 6"':''} opacity="${op}"/>`; };
-  for (const [a,b] of LINKS) g+=line(a,b,'#3a475b',true,.9);
+  for (const [a,b] of AREA_LINKS) g+=line(a,b,'#3a475b',true,.5);
+  for (const [a,b] of TLINKS){ const hot=sel===a||sel===b; if (narrow&&!hot) continue; g+=line(a,b,hot?'#ffffff':'#3a475b',true,hot?.9:.18); }
   DATA.kids.forEach(a=>{ g+= narrow ? `<path d="M70,${pos.home[1]}V${pos[a.id][1]}" stroke="#24324a" stroke-width="2" fill="none"/>` : line('home',a.id,a.color,false,.6); a.kids.forEach(t=>g+=line(a.id,t.id,t.status==='todo'?'#2a3850':a.color,t.status==='todo',.8)); });
   // 노드
   const node=(id,html)=>`<g class="n" data-id="${id}" tabindex="0" role="button">${html}</g>`;
@@ -133,17 +219,21 @@ function pick(id){ sel=id; draw(); panel(); if (fig.clientWidth<900) document.ge
 function panel(){
   const n=all[sel], p=document.getElementById('panel'); let h='';
   if (n.id==='home'){
-    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>이에요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
+    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
   } else if (!n.parent.parent){
     h=`<div class="kick" style="color:${n.color}">// 영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
-    h+= n.kids.length ? `<ul class="list">${n.kids.map(t=>`<li><span><span class="t">${esc(t.name)}</span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;
+    h+= n.kids.length ? `<ul class="list">${n.kids.map((t,i)=>`<li><span><span class="t"><a href="#" data-p="${t.id}" style="color:inherit;text-decoration:none">${i+1}. ${esc(t.full||t.name)} ▸</a></span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;
     h+=`<a class="btn" href="${GH+n.note}">노트 보기</a>`;
   } else {
     const a=n.parent, prog=n.lsKey?progressOf(n):{};
-    h=`<div class="kick" style="color:${a.color}">// ${esc(a.name)} · 주제</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
+    h=`<div class="kick" style="color:${a.color}">// ${esc(a.name)} · 주제</div><h2>${esc(n.full||n.name)}</h2><p>${esc(n.desc)}</p>`;
     if (n.kids){
       const done=n.kids.filter(c=>prog[c.id]?.done).length;
-      h+=`<p class="s mono">레슨 ${done} / ${n.kids.length} 완료 (이 브라우저 기준)</p><ul class="list">${n.kids.map((c,i)=>`<li><span><span class="t">${i+1}. ${esc(c.name)}</span><br><span class="s">${esc(c.one)}</span></span><span class="lk"><a href="${n.practice}#${c.id}">레슨</a> · <a href="${GH}dev/git/${encodeURIComponent(CNAME[c.id])}.md">노트</a>${prog[c.id]?.done?' <span class="tag done">✓</span>':''}</span></li>`).join('')}</ul>`;
+      const xref=c=>(c.x||[]).filter(nm=>LOC[nm]).map(nm=>{ const t=all[LOC[nm]]; return `<a href="#" data-p="${t.id}" style="color:${t.parent.color}">↔ ${esc(nm)}</a>`; }).join(' ');
+      if (n.practice) h+=`<p class="s mono">레슨 ${done} / ${n.kids.length} 완료 (이 브라우저 기준)</p>`;
+      else h+=`<p class="s mono">개념 ${n.kids.length}개 · 아직 연습 페이지 없음</p>`;
+      h+=`<ul class="list">${n.kids.map((c,i)=>`<li><span><span class="t">${i+1}. ${esc(c.name)}</span><br><span class="s">${esc(c.one)}</span>${c.x?`<br><span class="s">${xref(c)}</span>`:''}</span><span class="lk">${n.practice?`<a href="${n.practice}#${c.id}">레슨</a> · `:''}<a href="${GH}${n.dir}${encodeURIComponent(c.name)}.md">노트</a>${prog[c.id]?.done?' <span class="tag done">✓</span>':''}</span></li>`).join('')}</ul>`;
+      const tl=topicLinks(n.id); if (tl.length) h+=`<p class="s">이어진 주제: ${tl.map(id=>`<a href="#" data-p="${id}" style="color:${all[id].parent.color}">${esc(all[id].full||all[id].name)}</a>`).join(' · ')}</p>`;
     }
     if (n.practice) h+=`<a class="btn go" href="${n.practice}">연습 페이지 열기 ▸</a>`;
     if (n.note) h+=`<a class="btn" href="${GH+n.note}">노트 보기</a>`;

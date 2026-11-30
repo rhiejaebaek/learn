@@ -17,7 +17,9 @@ learn/
 │       ├── git.md      ← 주제 허브: 개념 지도, 아직 모르는 것, 세션 기록
 │       ├── 커밋.md …   ← 개념 노트 (개념 하나 = 노트 하나)
 │       └── practice/index.html   ← 인터랙티브 연습 페이지
-├── math/  economics/  quant/
+├── math/               ← 영역: 수학 (probability/ statistics/ calculus/ linear-algebra/)
+├── economics/          ← 영역: 경제학 (micro/ macro/ finance/)
+└── quant/              ← 영역: 퀀트 (risk-return/ portfolio/ strategy/)
 ```
 
 ## 규칙
@@ -35,3 +37,13 @@ learn/
 | 영역 | 주제 | 한 줄 요약 | 연습 | 마지막 세션 |
 |------|------|-----------|------|------------|
 | 개발 | [git](dev/git/git.md) | 커밋 그래프와 이름표(브랜치, HEAD)로 버전 관리 이해하기 | [놀이터](https://rhiejaebaek.github.io/learn/dev/git/practice/) | 2026-11-30 |
+| 수학 | [확률](math/probability/probability.md) | 불확실한 일을 숫자로. 기댓값, 분산, 정규분포 | | 예정 |
+| 수학 | [통계](math/statistics/statistics.md) | 일부 데이터로 전체 추측. 상관, 회귀, 검정 | | 예정 |
+| 수학 | [미적분](math/calculus/calculus.md) | 변화 다루기. 지수·로그, 미분, 최적화 | | 예정 |
+| 수학 | [선형대수](math/linear-algebra/linear-algebra.md) | 벡터와 행렬로 여러 자산 한 번에 | | 예정 |
+| 경제학 | [미시경제](economics/micro/micro.md) | 수요와 공급, 한계, 기회비용 | | 예정 |
+| 경제학 | [거시경제](economics/macro/macro.md) | GDP, 물가, 금리, 경기 | | 예정 |
+| 경제학 | [금융 기초](economics/finance/finance.md) | 복리, 현재가치, 주식·채권 | | 예정 |
+| 퀀트 | [수익과 위험](quant/risk-return/risk-return.md) | 수익률, 변동성, 샤프 비율, 낙폭 | | 예정 |
+| 퀀트 | [전략과 백테스트](quant/strategy/strategy.md) | 엣지, 켈리, 모멘텀, 과최적화 | | 예정 |
+| 퀀트 | [포트폴리오](quant/portfolio/portfolio.md) | 분산투자, 효율적 투자선, 베타 | | 예정 |
