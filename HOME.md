@@ -1,4 +1,5 @@
 ---
+title: HOME
 tags: [hub]
 ---
 # HOME
