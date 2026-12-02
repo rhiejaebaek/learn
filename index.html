@@ -5,53 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>learn 허브</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/calm.css">
 <style>
-/* VOICE everyday learning, loud terminal like the practice pages
-   IDEA a star map of what I'm learning: HOME in the middle, areas as hubs, topics as nodes, concepts as stars
-   PICTURE live SVG mind map, tap a node to open its panel
-   COLOUR near-black, area colours cyan/magenta/lime/amber, dim for planned
-   TYPE JetBrains Mono + IBM Plex Sans KR
-   LAYOUT laptop: map left, panel right; phone: map (vertical tree) then panel */
-:root{color-scheme:dark;--bg:#06080c;--bg2:#0b0f16;--panel:#0d121b;--line:#1c2635;--ink:#d9e6f2;--muted:#7a8ba0;--cyan:#00e5ff;--mag:#ff2bd6;--lime:#b6ff3b;--amber:#ffb020}
-*{box-sizing:border-box;min-width:0}
-html,body{background:var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.mono{font-family:"JetBrains Mono","IBM Plex Sans KR",monospace}
-.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-header{padding-block:24px 8px}
-h1{margin:0;font:800 clamp(30px,5vw,48px)/1.05 "JetBrains Mono",monospace;letter-spacing:-.02em;color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
-h1 span{color:var(--mag)}
-.sub{margin:6px 0 0;color:var(--muted);font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding-block:12px 40px}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.fig{position:relative;height:min(70vh,620px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(0,229,255,.07),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),var(--bg)}
+/* 허브: 배우는 것들의 지도. 공통 테마는 assets/calm.css */
+.fig{position:relative;height:min(70vh,620px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px;box-shadow:var(--shadow)}
 @media(max-width:640px){.fig{height:auto;min-height:0}}
 .fig svg{display:block;width:100%;height:100%}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding-block:12px 40px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .n{cursor:pointer}
 .n:focus{outline:none}
-.n:focus rect,.n:hover rect,.n:focus circle,.n:hover circle{stroke-width:3}
-.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px;align-self:start}
-.kick{font:600 12px "JetBrains Mono",monospace;color:var(--mag)}
-.panel h2{margin:2px 0 8px;font:800 26px/1.15 "JetBrains Mono","IBM Plex Sans KR",monospace}
-.panel p{margin:0 0 12px}
-.list{list-style:none;margin:0;padding:0}
-.list li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.n:focus rect,.n:hover rect,.n:focus circle,.n:hover circle{stroke-width:2.5}
+#panel{padding:22px;align-self:start}
+.kick{font-size:13px;font-weight:600;color:var(--muted)}
+#panel h2{margin:2px 0 8px;font:700 28px/1.15 var(--sans);letter-spacing:-.03em}
+#panel p{margin:0 0 14px;color:var(--ink2)}
+.list{list-style:none;margin:0 0 6px;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border:none}
 .list .t{font-weight:600}
 .list .s{font-size:13px;color:var(--muted)}
-.tag{font:700 11px "JetBrains Mono",monospace;padding:2px 6px;border-radius:4px;white-space:nowrap}
-.done{background:var(--lime);color:#04070b}.wip{background:var(--amber);color:#04070b}.todo{border:1px solid var(--line);color:var(--muted)}
-a{color:var(--cyan)}
-.btn{display:inline-block;margin:6px 8px 0 0;padding:10px 14px;border-radius:8px;font:800 13px "JetBrains Mono","IBM Plex Sans KR",monospace;text-decoration:none;border:1px solid var(--line);color:var(--ink);min-height:44px}
-.btn.go{background:var(--cyan);border-color:var(--cyan);color:#04070b}
+.s{font-size:13px;color:var(--muted)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.done{background:var(--ok-soft);color:var(--ok)}.wip{background:var(--accent-soft);color:var(--accent)}.todo{background:var(--surface2);color:var(--muted)}
+#panel .btn{margin:10px 8px 0 0}
 .lk{font-size:13px;white-space:nowrap}
 footer{color:var(--muted);font-size:13px;padding-block:0 32px}
 </style>
 </head>
 <body>
 <header class="wrap">
-  <h1>learn<span>//</span>허브</h1>
+  <h1>learn<span> / </span>허브</h1>
   <p class="sub">배우는 모든 것의 지도. 동그라미를 누르면 오른쪽(모바일은 아래)에 자세히 나와요.</p>
 </header>
 <div class="wrap">
@@ -68,7 +54,7 @@ const GH='https://github.com/rhiejaebaek/learn/blob/main/';
 const ONGH=location.hostname.endsWith('github.io')||location.protocol==='file:';
 const noteUrl=path=>ONGH?GH+path:'wiki/'+path.replace(/\.md$/,'').split('/').map(x=>encodeURIComponent(x.replace(/ /g,'-'))).join('/');
 const DATA = {id:'home', name:'HOME', kids:[
-  {id:'dev', name:'개발', color:'#00e5ff', desc:'도구와 프로그래밍. 손에 익히는 것부터.', note:'dev/dev.md', kids:[
+  {id:'dev', name:'개발', color:'var(--area-dev)', desc:'도구와 프로그래밍. 손에 익히는 것부터.', note:'dev/dev.md', kids:[
     {id:'git', name:'git', status:'wip', desc:'프로젝트의 사진첩. 사진(커밋)에 이름표(브랜치)를 붙여 관리해요. 외울 규칙: 숨은 주어는 언제나 HEAD.', note:'dev/git/git.md', dir:'dev/git/', practice:'dev/git/practice/', lsKey:'git-playground-v2', kids:[
       {id:'commit', name:'커밋', one:'찰칵. 메시지는 -m'},
       {id:'branch', name:'브랜치', one:'이름표 붙이기, 이동은 안 함'},
@@ -83,7 +69,7 @@ const DATA = {id:'home', name:'HOME', kids:[
     {id:'sql', name:'SQL', status:'todo', desc:'데이터베이스에 질문하는 언어. 퀀트의 데이터 처리와 이어져요.'},
     {id:'nvim', name:'nvim', status:'todo', desc:'키보드만으로 쓰는 편집기.'},
   ]},
-  {id:'math', name:'수학', color:'#ff2bd6', desc:'퀀트에 필요한 수학만, 필요한 순서대로. 확률이 출발점이에요.', note:'math/math.md', kids:[
+  {id:'math', name:'수학', color:'var(--area-math)', desc:'퀀트에 필요한 수학만, 필요한 순서대로. 확률이 출발점이에요.', note:'math/math.md', kids:[
     {id:"probability", name:"확률", full:"확률", status:'wip', desc:"불확실한 일을 숫자로 다루기. 퀀트의 모든 것이 여기서 시작해요.", note:"math/probability/probability.md", dir:"math/probability/", practice:"math/probability/practice/", lsKey:"prob-lab-v1", kids:[
       {id:"count", name:"경우의 수", one:"세는 법부터. 순서 있으면 순열, 없으면 조합"},
       {id:"prob", name:"확률", one:"원하는 경우 ÷ 전체 경우", pre:["경우의 수"]},
@@ -117,7 +103,7 @@ const DATA = {id:'home', name:'HOME', kids:[
       {id:"linear-algebra-3", name:"공분산 행렬", one:"자산끼리 같이 흔들리는 정도 표", x:["효율적 투자선"], pre:["행렬 곱셈", "상관관계"]}
     ]}
   ]},
-  {id:'economics', name:'경제학', color:'#b6ff3b', desc:'가격과 돈이 왜 그렇게 움직이는지. 금융 기초가 퀀트로 가는 다리예요.', note:'economics/economics.md', kids:[
+  {id:'economics', name:'경제학', color:'var(--area-econ)', desc:'가격과 돈이 왜 그렇게 움직이는지. 금융 기초가 퀀트로 가는 다리예요.', note:'economics/economics.md', kids:[
     {id:"micro", name:"미시", full:"미시경제", status:'todo', desc:"한 사람, 한 회사, 한 시장이 어떻게 선택하는지.", note:"economics/micro/micro.md", dir:"economics/micro/", kids:[
       {id:"micro-0", name:"기회비용", one:"진짜 비용 = 포기한 것"},
       {id:"micro-1", name:"한계", one:"하나 더 하면 뭐가 달라지나", x:["미분"], pre:["기회비용"]},
@@ -141,7 +127,7 @@ const DATA = {id:'home', name:'HOME', kids:[
       {id:"finance-5", name:"효율적 시장 가설", one:"가격엔 이미 다 들어 있다?", x:["랜덤 워크", "엣지"], pre:["주식"]}
     ]}
   ]},
-  {id:'quant', name:'퀀트', color:'#ffb020', desc:'수학과 데이터로 투자 판단을 하는 일. 수학, 경제학, 개발이 만나는 곳.', note:'quant/quant.md', kids:[
+  {id:'quant', name:'퀀트', color:'var(--area-quant)', desc:'수학과 데이터로 투자 판단을 하는 일. 수학, 경제학, 개발이 만나는 곳.', note:'quant/quant.md', kids:[
     {id:"risk-return", name:"수익·위험", full:"수익과 위험", status:'todo', desc:"전략을 숫자로 평가하기: 얼마나 벌고, 얼마나 흔들렸나.", note:"quant/risk-return/risk-return.md", dir:"quant/risk-return/", kids:[
       {id:"risk-return-0", name:"수익률", one:"얼마 벌었나를 %로", x:["기댓값"], pre:["복리"]},
       {id:"risk-return-1", name:"로그 수익률", one:"기간끼리 그냥 더해지는 수익률", pre:["수익률", "지수와 로그"]},
@@ -201,18 +187,18 @@ function draw(){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const narrow=W<640;
   let g=`<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  const line=(a,b,col,dash,op)=>{ const [x1,y1]=pos[a],[x2,y2]=pos[b]; const mx=(x1+x2)/2; return `<path d="M${x1},${y1}C${narrow?x1:mx},${narrow?y2:y1} ${narrow?x1:mx},${y2} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 6"':''} opacity="${op}"/>`; };
-  for (const [a,b] of AREA_LINKS) g+=line(a,b,'#3a475b',true,.5);
-  for (const [a,b] of TLINKS){ const hot=sel===a||sel===b; if (narrow&&!hot) continue; g+=line(a,b,hot?'#ffffff':'#3a475b',true,hot?.9:.18); }
-  DATA.kids.forEach(a=>{ g+= narrow ? `<path d="M70,${pos.home[1]}V${pos[a.id][1]}" stroke="#24324a" stroke-width="2" fill="none"/>` : line('home',a.id,a.color,false,.6); a.kids.forEach(t=>g+=line(a.id,t.id,t.status==='todo'?'#2a3850':a.color,t.status==='todo',.8)); });
+  const line=(a,b,col,dash,op)=>{ const [x1,y1]=pos[a],[x2,y2]=pos[b]; const mx=(x1+x2)/2; return `<path d="M${x1},${y1}C${narrow?x1:mx},${narrow?y2:y1} ${narrow?x1:mx},${y2} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="1.5" ${dash?'stroke-dasharray="5 6"':''} opacity="${op}"/>`; };
+  for (const [a,b] of AREA_LINKS) g+=line(a,b,'var(--line-strong)',true,.5);
+  for (const [a,b] of TLINKS){ const hot=sel===a||sel===b; if (narrow&&!hot) continue; g+=line(a,b,hot?'var(--ink2)':'var(--line-strong)',true,hot?.7:.35); }
+  DATA.kids.forEach(a=>{ g+= narrow ? `<path d="M70,${pos.home[1]}V${pos[a.id][1]}" stroke="var(--line-strong)" stroke-width="2" fill="none"/>` : line('home',a.id,a.color,false,.6); a.kids.forEach(t=>g+=line(a.id,t.id,t.status==='todo'?'var(--line-strong)':a.color,t.status==='todo',.8)); });
   // 노드
   const node=(id,html)=>`<g class="n" data-id="${id}" tabindex="0" role="button">${html}</g>`;
   const [hx,hy]=pos.home;
-  g+=node('home',`<circle cx="${hx}" cy="${hy}" r="${narrow?24:34}" fill="#0b0f16" stroke="#d9e6f2" stroke-width="2" filter="url(#gl)"/><text x="${hx}" y="${hy+5}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="14" fill="#d9e6f2">HOME</text>`);
+  g+=node('home',`<circle cx="${hx}" cy="${hy}" r="${narrow?24:34}" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="${hx}" y="${hy+5}" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="700" font-size="${narrow?12:14}" fill="var(--ink)">HOME</text>`);
   DATA.kids.forEach(a=>{ const [x,y]=pos[a.id], on=sel===a.id;
-    g+=node(a.id,`<circle cx="${x}" cy="${y}" r="${narrow?22:30}" fill="${on?a.color:'#0b0f16'}" stroke="${a.color}" stroke-width="2" filter="url(#gl)"/><text x="${x}" y="${y+(narrow?40:50)}" text-anchor="middle" font-family="IBM Plex Sans KR" font-weight="700" font-size="15" fill="${a.color}">${esc(a.name)}</text>${a.kids.length?'':`<text x="${x}" y="${y+5}" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="${on?'#04070b':'#7a8ba0'}">준비</text>`}`);
+    g+=node(a.id,`<circle cx="${x}" cy="${y}" r="${narrow?22:30}" fill="${on?a.color:'var(--surface)'}" stroke="${a.color}" stroke-width="2"/><text x="${x}" y="${y+(narrow?40:50)}" text-anchor="middle" font-family="Pretendard Variable" font-weight="700" font-size="15" fill="${a.color}">${esc(a.name)}</text>${a.kids.length?'':`<text x="${x}" y="${y+5}" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="11" fill="${on?'var(--on-accent)':'var(--muted)'}">준비</text>`}`);
     a.kids.forEach(t=>{ const [tx,ty]=pos[t.id], todo=t.status==='todo', on2=sel===t.id; const w=Math.max(64,t.name.length*9+26);
-      g+=node(t.id,`<rect x="${tx-w/2}" y="${ty-17}" width="${w}" height="34" rx="17" fill="${on2?a.color:'#0b0f16'}" stroke="${todo?'#2f3d55':a.color}" stroke-width="2" ${todo?'stroke-dasharray="4 4"':'filter="url(#gl)"'}/><text x="${tx}" y="${ty+5}" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="13" fill="${on2?'#04070b':todo?'#7a8ba0':'#d9e6f2'}">${esc(t.name)}</text>`);
+      g+=node(t.id,`<rect x="${tx-w/2}" y="${ty-17}" width="${w}" height="34" rx="17" fill="${on2?a.color:'var(--surface)'}" stroke="${todo?'var(--line-strong)':a.color}" stroke-width="2" ${todo?'stroke-dasharray="4 4"':''}/><text x="${tx}" y="${ty+5}" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="600" font-size="13" fill="${on2?'var(--on-accent)':todo?'var(--muted)':'var(--ink)'}">${esc(t.name)}</text>`);
     });
   });
   svg.innerHTML=g;
@@ -222,19 +208,19 @@ function pick(id){ sel=id; draw(); panel(); if (fig.clientWidth<900) document.ge
 function panel(){
   const n=all[sel], p=document.getElementById('panel'); let h='';
   if (n.id==='home'){
-    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>과 <b>확률</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
+    h=`<div class="kick">출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>과 <b>확률</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
   } else if (!n.parent.parent){
-    h=`<div class="kick" style="color:${n.color}">// 영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
+    h=`<div class="kick" style="color:${n.color}">영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
     h+= n.kids.length ? `<ul class="list">${n.kids.map((t,i)=>`<li><span><span class="t"><a href="#" data-p="${t.id}" style="color:inherit;text-decoration:none">${i+1}. ${esc(t.full||t.name)} ▸</a></span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;
     h+=`<a class="btn" href="${noteUrl(n.note)}">노트 보기</a>`;
   } else {
     const a=n.parent, prog=n.lsKey?progressOf(n):{};
-    h=`<div class="kick" style="color:${a.color}">// ${esc(a.name)} · 주제</div><h2>${esc(n.full||n.name)}</h2><p>${esc(n.desc)}</p>`;
+    h=`<div class="kick" style="color:${a.color}">${esc(a.name)} · 주제</div><h2>${esc(n.full||n.name)}</h2><p>${esc(n.desc)}</p>`;
     if (n.kids){
       const done=n.kids.filter(c=>prog[c.id]?.done).length;
       const xref=c=>(c.x||[]).filter(nm=>LOC[nm]).map(nm=>{ const t=all[LOC[nm]]; return `<a href="#" data-p="${t.id}" style="color:${t.parent.color}">↔ ${esc(nm)}</a>`; }).join(' ');
-      if (n.practice) h+=`<p class="s mono">레슨 ${done} / ${n.kids.length} 완료 (이 브라우저 기준)</p>`;
-      else h+=`<p class="s mono">개념 ${n.kids.length}개 · 아직 연습 페이지 없음</p>`;
+      if (n.practice) h+=`<p class="s">레슨 ${done} / ${n.kids.length} 완료 (이 브라우저 기준)</p>`;
+      else h+=`<p class="s">개념 ${n.kids.length}개 · 아직 연습 페이지 없음</p>`;
       h+=`<ul class="list">${n.kids.map((c,i)=>`<li><span><span class="t">${i+1}. ${esc(c.name)}</span><br><span class="s">${esc(c.one)}</span>${c.x?`<br><span class="s">${xref(c)}</span>`:''}</span><span class="lk">${n.practice?`<a href="${n.practice}#${c.id}">레슨</a> · `:''}<a href="${noteUrl(n.dir+c.name+'.md')}">노트</a>${prog[c.id]?.done?' <span class="tag done">✓</span>':''}</span></li>`).join('')}</ul>`;
       const tl=topicLinks(n.id); if (tl.length) h+=`<p class="s">이어진 주제: ${tl.map(id=>`<a href="#" data-p="${id}" style="color:${all[id].parent.color}">${esc(all[id].full||all[id].name)}</a>`).join(' · ')}</p>`;
     }

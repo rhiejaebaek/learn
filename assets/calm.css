@@ -27,7 +27,7 @@
   --bad:#d6334a;  --bad-soft:#d6334a12;
   --head:#c2710c; --head-soft:#c2710c16;  /* git HEAD, "나" 표시 */
   /* 분야 색: 작은 점·글자에만 */
-  --area-dev:#4f5bd5; --area-math:#c24a78; --area-econ:#2c8a5a; --area-quant:#b8741a;
+  --area-dev:#4f5bd5; --area-math:#c24a78; --area-econ:#2c8a5a; --area-quant:#b8741a; --area-photo:#0f8a9d;
   /* git 브랜치 줄 색 */
   --l1:#2f6bea; --l2:#c24a78; --l3:#2c8a5a; --l4:#7a5af0; --l5:#b8741a; --l6:#d0573a;
   --on-lane:#ffffff;
@@ -41,7 +41,7 @@
     --ink:#ededf0; --ink2:#c9cad0; --muted:#8b8c95;
     --accent:#7aa2ff; --accent-soft:#7aa2ff1c; --on-accent:#0c0d0f;
     --ok:#4cc985; --ok-soft:#4cc9851a; --bad:#ff6b7d; --bad-soft:#ff6b7d17; --head:#f0a640; --head-soft:#f0a6401c;
-    --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55;
+    --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55; --area-photo:#4fd1e0;
     --l1:#7aa2ff; --l2:#f07fa8; --l3:#5fcf93; --l4:#a993ff; --l5:#e9ad55; --l6:#ff8f6b;
     --on-lane:#0c0d0f;
     --shadow:none;
@@ -54,7 +54,7 @@
   --ink:#ededf0; --ink2:#c9cad0; --muted:#8b8c95;
   --accent:#7aa2ff; --accent-soft:#7aa2ff1c; --on-accent:#0c0d0f;
   --ok:#4cc985; --ok-soft:#4cc9851a; --bad:#ff6b7d; --bad-soft:#ff6b7d17; --head:#f0a640; --head-soft:#f0a6401c;
-  --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55;
+  --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55; --area-photo:#4fd1e0;
   --l1:#7aa2ff; --l2:#f07fa8; --l3:#5fcf93; --l4:#a993ff; --l5:#e9ad55; --l6:#ff8f6b;
   --on-lane:#0c0d0f;
   --shadow:none;

@@ -29,4 +29,8 @@ sed -i '0,/^---$/!{0,/^---$/s//aliases: [HOME]\n---/}' "$Q/content/index.md"
 
 # 4) 빌드
 ( cd "$Q" && npx quartz build -d content -o "$ROOT/_site/wiki" >/dev/null )
+
+# 5) 글꼴: 허브·연습 페이지와 같은 Pretendard(한글) + JetBrains Mono(코드)
+FONTS='<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600\&display=swap">'
+find _site/wiki -name '*.html' -exec sed -i "s#</head>#${FONTS}</head>#" {} +
 echo "built: $(find _site/wiki -name '*.html' | wc -l) wiki pages"
