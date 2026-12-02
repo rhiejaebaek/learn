@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>보정 실험실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../assets/calm.css">
+<link rel="stylesheet" href="../../lab.css">
+</head>
+<body>
+<header class="wrap">
+  <nav class="crumbs"><a href="../../../">HOME</a> › <span class="dot"></span><a href="../../../#photo">사진</a> › 보정</nav>
+  <h1>보정 실험실</h1>
+  <p class="sub">가상 RAW 사진을 라이트룸처럼 직접 다듬어요. 히스토그램이 실시간으로 따라 움직여요. <span id="saveInfo"></span></p>
+  <div class="chipsLabel">레슨</div>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="wrap lab">
+  <section id="view">
+    <div class="panel">
+      <div class="photo"><canvas id="cv" width="480" height="320" aria-label="보정 중인 사진"></canvas></div>
+      <div class="readout" id="readout"></div>
+      <div class="histWrap"><canvas class="hist" id="hist"></canvas><div class="cap"><span>검정</span><span>히스토그램</span><span>흰색</span></div></div>
+    </div>
+  </section>
+  <aside id="side" class="panel">
+    <div class="tabs" id="tabs"><button data-tab="lesson" class="on">레슨</button><button data-tab="cards">외우기</button><button data-tab="log">기록</button></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+  <section id="ctl" class="panel">
+    <div class="ph"><span>보정</span><span><button class="btn" id="beforeBtn" style="min-height:32px;padding:4px 10px">원본 보기 (누르고 있기)</button></span></div>
+    <div class="pane" id="ctlPane"></div>
+  </section>
+</div>
+<script src="../../lab.js"></script>
+<script>
+(function(){
+const {$, esc, clamp, W, H} = PL;
+const BANDS=[['red','빨강',0],['orange','주황',30],['yellow','노랑',60],['green','초록',120],['aqua','청록',180],['blue','파랑',225],['purple','보라',270],['magenta','자홍',320]];
+const IMGS={backlit:'역광 (노을)',indoor:'주황 조명',flat:'안개 (밋밋)',day:'맑은 낮'};
+const zeroHSL=()=>Object.fromEntries(BANDS.map(b=>[b[0],{h:0,s:0,l:0}]));
+let E={img:'day',fmt:'raw',temp:5500,tint:0,exp:0,contrast:0,hi:0,sh:0,wh:0,bl:0,curve:[[0,0],[1,1]],hsl:zeroHSL(),band:'blue',sat:0,vib:0,gsh:{h:200,a:0},ghi:{h:35,a:0},show:['all'],lock:[],pick:false};
+const DEF=JSON.parse(JSON.stringify(E));
+let before=false, M={};
+
+/* ---------- 원본 사진 만들기 (한 번씩 캐시) ---------- */
+const SRC={};
+function source(img, fmt){
+  const key=img+fmt; if (SRC[key]) return SRC[key];
+  let o={scene:'day',N:5.6,focus:4}, G;
+  if (img==='backlit') o.scene='backlit';
+  if (img==='flat') o.haze=.55;
+  if (img==='indoor'){ const a=PL.kelvinRGB(2900), d=PL.kelvinRGB(5500); o.illum=[a[0]/d[0],1,a[2]/d[2]]; }
+  const rad=PL.radiance(o);
+  if (img==='backlit') G=0.78; else { let s=0,n=0; for (let p=0;p<rad.length;p+=9){ s+=Math.min(4,PL.luma(rad[p],rad[p+1],rad[p+2])); n++; } G=0.2/(s/n); if (img==='indoor') G*=0.8; }
+  const out=new Float32Array(rad.length);
+  for (let p=0;p<rad.length;p++){ let v=rad[p]*G; if (fmt==='jpeg'){ v=PL.DEC[PL.to8(v)]; } else v=Math.min(v,4); out[p]=v; }
+  return SRC[key]=out;
+}
+
+/* ---------- 커브 (단조 3차 보간) ---------- */
+function curveLUT(pts){
+  const P=[...pts].sort((a,b)=>a[0]-b[0]), n=P.length, lut=new Float32Array(256);
+  const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]), d=[], m=[];
+  for (let i=0;i<n-1;i++) d.push((ys[i+1]-ys[i])/Math.max(1e-6,xs[i+1]-xs[i]));
+  m[0]=d[0]; m[n-1]=d[n-2]; for (let i=1;i<n-1;i++) m[i]= d[i-1]*d[i]<=0 ? 0 : (d[i-1]+d[i])/2;
+  for (let i=0;i<n-1;i++){ if (d[i]===0){ m[i]=m[i+1]=0; continue; } const a=m[i]/d[i], b=m[i+1]/d[i], s=a*a+b*b; if (s>9){ const t=3/Math.sqrt(s); m[i]=t*a*d[i]; m[i+1]=t*b*d[i]; } }
+  for (let k=0;k<256;k++){ const x=k/255; let i=0; while (i<n-2 && x>xs[i+1]) i++;
+    if (x<=xs[0]){ lut[k]=ys[0]; continue; } if (x>=xs[n-1]){ lut[k]=ys[n-1]; continue; }
+    const h=xs[i+1]-xs[i], t=(x-xs[i])/h, t2=t*t, t3=t2*t;
+    lut[k]=clamp((2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1],0,1); }
+  return lut;
+}
+function hueRGB(h){ h=((h%360)+360)%360/60; const x=1-Math.abs(h%2-1); const [r,g,b]=h<1?[1,x,0]:h<2?[x,1,0]:h<3?[0,1,x]:h<4?[0,x,1]:h<5?[x,0,1]:[1,0,x]; return [r,g,b]; }
+
+/* ---------- 현상 (보정 계산) ---------- */
+const cv=$('cv'), ctx=cv.getContext('2d');
+let raf=0; function soon(){ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; draw(); }); }
+const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function develop(src, e){
+  const a=PL.kelvinRGB(e.temp), d=PL.kelvinRGB(5500), ex=Math.pow(2,e.exp);
+  const gr=d[0]/a[0]*ex, gg=Math.pow(2,-e.tint/200)*ex, gb=d[2]/a[2]*ex;
+  const bp=-e.bl/100*0.12, wp=1-e.wh/100*0.25, k=1+e.contrast/100*0.7;
+  const lut=curveLUT(e.curve), useCurve=!(e.curve.length===2&&e.curve[0][0]===0&&e.curve[0][1]===0&&e.curve[1][0]===1&&e.curve[1][1]===1);
+  const bandOn=BANDS.some(b=>{ const v=e.hsl[b[0]]; return v.h||v.s||v.l; }), satOn=e.sat||e.vib, gOn=e.gsh.a||e.ghi.a;
+  const gS=hueRGB(e.gsh.h), gH=hueRGB(e.ghi.h);
+  const img=ctx.createImageData(W,H), px=img.data;
+  for (let p=0,i=0;p<src.length;p+=3,i+=4){
+    let r=PL.enc(src[p]*gr), g=PL.enc(src[p+1]*gg), b=PL.enc(src[p+2]*gb);
+    // 화이트·블랙 (양 끝 위치)
+    if (bp||wp!==1){ r=(r-bp)/(wp-bp); g=(g-bp)/(wp-bp); b=(b-bp)/(wp-bp); }
+    let L=0.2126*r+0.7152*g+0.0722*b, dL=0;
+    if (e.hi) dL+=e.hi/100*0.45*ss(0.35,1,L)*(e.hi<0?Math.max(L,0.6):1);
+    if (e.sh) dL+=e.sh/100*0.32*(1-ss(0,0.55,L))*(L/(L+0.03));
+    if (dL){ r+=dL; g+=dL; b+=dL; }
+    if (k!==1){ r=0.5+(r-0.5)*k; g=0.5+(g-0.5)*k; b=0.5+(b-0.5)*k; }
+    r=clamp(r,0,1); g=clamp(g,0,1); b=clamp(b,0,1);
+    if (useCurve){ r=lut[(r*255+.5)|0]; g=lut[(g*255+.5)|0]; b=lut[(b*255+.5)|0]; }
+    if (bandOn||satOn){
+      // RGB → HSL
+      const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, dd=mx-mn; let h=0, s=0;
+      if (dd>1e-5){ s=l>0.5?dd/(2-mx-mn):dd/(mx+mn); h=mx===r?((g-b)/dd+(g<b?6:0)):mx===g?((b-r)/dd+2):((r-g)/dd+4); h*=60; }
+      let nh=h, ns=s, nl=l;
+      if (bandOn&&s>0.02){ for (const [id,,c] of BANDS){ const v=e.hsl[id]; if(!(v.h||v.s||v.l)) continue; let dh=Math.abs(h-c); if (dh>180) dh=360-dh; const w=Math.max(0,1-dh/45); if(!w) continue; nh+=w*v.h*0.3; ns*=1+w*v.s/100; nl+=w*v.l/100*0.3*s; } }
+      if (e.sat) ns*=1+e.sat/100;
+      if (e.vib) ns*=1+e.vib/100*(1-Math.min(1,s))*1.4;
+      ns=clamp(ns,0,1); nl=clamp(nl,0,1);
+      // HSL → RGB
+      const q=nl<0.5?nl*(1+ns):nl+ns-nl*ns, pp=2*nl-q, hh=((nh%360)+360)%360/360;
+      const f=t=>{ t=(t+1)%1; return t<1/6?pp+(q-pp)*6*t:t<1/2?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp; };
+      r=f(hh+1/3); g=f(hh); b=f(hh-1/3);
+    }
+    if (gOn){ const L2=0.2126*r+0.7152*g+0.0722*b, ws=(1-L2)*(1-L2)*e.gsh.a/100*0.22, wh=L2*L2*e.ghi.a/100*0.22;
+      r+=ws*(gS[0]-0.5)+wh*(gH[0]-0.5); g+=ws*(gS[1]-0.5)+wh*(gH[1]-0.5); b+=ws*(gS[2]-0.5)+wh*(gH[2]-0.5); }
+    px[i]=clamp(r,0,1)*255+.5; px[i+1]=clamp(g,0,1)*255+.5; px[i+2]=clamp(b,0,1)*255+.5; px[i+3]=255;
+  }
+  return img;
+}
+function draw(){
+  const src=source(E.img,E.fmt);
+  const img=develop(src, before?Object.assign({},DEF,{img:E.img,fmt:E.fmt}):E);
+  ctx.putImageData(img,0,0);
+  const px=img.data, hist=PL.histogram(px); PL.drawHist($('hist'),hist);
+  // 가장 어두운 1% 밝기
+  let cum=0, p1=0; for (let i=0;i<hist.hl.length;i++){ cum+=hist.hl[i]; if (cum>=hist.n*0.01){ p1=i*4/255; break; } }
+  const card=PL.regionMean(px,PL.REG.card), sky=PL.regionMean(px,PL.REG.sky);
+  M={hist, p1, card, sky, skyL:PL.luma(...sky), face:PL.luma(...PL.regionMean(px,PL.REG.face)), coat:PL.regionMean(px,PL.REG.coat)};
+  if (!before) { readout(); controls(); engine&&engine.check(); }
+  if (curveSvg) drawCurve(hist);
+}
+function readout(){
+  const c=M.card, neutral=Math.max(Math.abs(c[0]-c[1]),Math.abs(c[2]-c[1]))<0.025;
+  let h=`<span>${IMGS[E.img]}</span><b>${E.fmt.toUpperCase()}</b>`;
+  if (sh('wb')) h+=`<span>회색 카드 <b>R${Math.round(c[0]*255)} G${Math.round(c[1]*255)} B${Math.round(c[2]*255)}</b> ${neutral?'<span class="okc">중립</span>':''}</span>`;
+  if (M.hist.hi>0.01) h+=`<span class="warn">하이라이트 잘림 ${(M.hist.hi*100).toFixed(1)}%</span>`;
+  if (M.hist.lo>0.02) h+=`<span class="warn">섀도 뭉개짐 ${(M.hist.lo*100).toFixed(1)}%</span>`;
+  h+=`<span>대비(밝기 표준편차) <b>${M.hist.sd.toFixed(2)}</b></span>`;
+  if (E.pick) h+=`<span class="okc">스포이트: 사진에서 회색이어야 할 곳을 누르세요</span>`;
+  $('readout').innerHTML=h;
+}
+
+/* ---------- 조작판 ---------- */
+const sh=k=>E.show.includes('all')||E.show.includes(k);
+const lk=k=>E.lock.includes(k);
+function rng(k,label,sub,min,max,step,val,fmt){ return `<div class="ctlRow ${lk(k)?'locked':''}"><label for="r_${k}">${label}<small>${sub}</small></label><input type="range" id="r_${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}" ${lk(k)?'disabled':''}><output>${fmt(val)}</output></div>`; }
+const sg=v=>(v>0?'+':'')+Math.round(v);
+let curveSvg=null, lastCtl='';
+function controls(){
+  let h='';
+  if (sh('fmt')) h+=`<div class="segRow"><span>파일</span><div class="seg">${['jpeg','raw'].map(f=>`<button data-fmt="${f}" class="${E.fmt===f?'on':''}" ${lk('fmt')?'disabled':''}>${f.toUpperCase()}</button>`).join('')}</div></div>`;
+  if (sh('img')) h+=`<div class="segRow"><span>사진</span><div class="seg">${Object.entries(IMGS).map(([k,v])=>`<button data-img="${k}" class="${E.img===k?'on':''}">${v}</button>`).join('')}</div></div>`;
+  if (sh('wb')){ h+=rng('temp','색온도','이 빛의 온도(K)',2000,10000,50,E.temp,v=>v+'K')+rng('tint','틴트','초록 ↔ 자홍',-100,100,1,E.tint,sg)+`<div class="row" style="margin:0"><button class="btn ${E.pick?'on':''}" data-pick>스포이트로 흰색/회색 찍기</button></div>`; }
+  if (sh('exp')) h+=rng('exp','노출','스톱',-4,4,.1,E.exp,v=>(v>0?'+':'')+(+v).toFixed(1));
+  if (sh('tone')) h+=rng('contrast','대비','',-100,100,1,E.contrast,sg)+rng('hi','하이라이트','밝은 곳만',-100,100,1,E.hi,sg)+rng('sh','섀도','어두운 곳만',-100,100,1,E.sh,sg)+rng('wh','화이트','오른쪽 끝',-100,100,1,E.wh,sg)+rng('bl','블랙','왼쪽 끝',-100,100,1,E.bl,sg);
+  if (sh('curve')) h+=`<div class="curveBox"><div style="font-size:14px;font-weight:600">톤 커브 <small style="font-weight:400;color:var(--muted)">점을 끌기 · 빈 곳 눌러 점 추가 · 두 번 눌러 지우기</small></div><svg class="curve" id="curve" viewBox="0 0 256 256"></svg><div class="seg" style="width:100%;max-width:320px">${[['line','직선'],['s','S자'],['fade','페이드'],['inv','반전']].map(([k,v])=>`<button data-preset="${k}">${v}</button>`).join('')}</div></div>`;
+  if (sh('hsl')){ const v=E.hsl[E.band]; h+=`<div class="segRow"><span>HSL 색</span><div class="seg">${BANDS.map(b=>`<button data-band="${b[0]}" class="${E.band===b[0]?'on':''}" style="color:hsl(${b[2]} 65% 45%)">${b[1]}</button>`).join('')}</div></div>`+rng('bh','색상','H: 옆 색으로 밀기',-100,100,1,v.h,sg)+rng('bs','채도','S: 진하기',-100,100,1,v.s,sg)+rng('bl2','밝기','L: 밝기',-100,100,1,v.l,sg); }
+  if (sh('sat')) h+=rng('vib','생동감','덜 진한 색 위주',-100,100,1,E.vib,sg)+rng('sat','채도','모든 색 똑같이',-100,100,1,E.sat,sg);
+  if (sh('grade')) h+=rng('gshh','그림자 색','색상환 각도',0,359,1,E.gsh.h,v=>`<span style="color:hsl(${v} 70% 45%)">●</span> ${v}°`)+rng('gsha','그림자 양','',0,100,1,E.gsh.a,v=>v)+rng('ghih','하이라이트 색','색상환 각도',0,359,1,E.ghi.h,v=>`<span style="color:hsl(${v} 70% 45%)">●</span> ${v}°`)+rng('ghia','하이라이트 양','',0,100,1,E.ghi.a,v=>v);
+  const sig=h.replace(/value="[^"]*"|<output>.*?<\/output>/g,'');
+  if (sig!==lastCtl){ $('ctlPane').innerHTML=h; lastCtl=sig; curveSvg=$('curve'); if (curveSvg) bindCurve(); drawCurve(M.hist); }
+  else $('ctlPane').querySelectorAll('input[type=range]').forEach(inp=>{ const v=getV(inp.dataset.k); if (document.activeElement!==inp) inp.value=v; const o=inp.nextElementSibling; const fm={temp:x=>x+'K',exp:x=>(x>0?'+':'')+(+x).toFixed(1),gshh:x=>`<span style="color:hsl(${x} 70% 45%)">●</span> ${x}°`,ghih:x=>`<span style="color:hsl(${x} 70% 45%)">●</span> ${x}°`,gsha:x=>x,ghia:x=>x}[inp.dataset.k]||sg; o.innerHTML=fm(v); });
+}
+function getV(k){ const b=E.hsl[E.band]; return {temp:E.temp,tint:E.tint,exp:E.exp,contrast:E.contrast,hi:E.hi,sh:E.sh,wh:E.wh,bl:E.bl,bh:b.h,bs:b.s,bl2:b.l,sat:E.sat,vib:E.vib,gshh:E.gsh.h,gsha:E.gsh.a,ghih:E.ghi.h,ghia:E.ghi.a}[k]; }
+$('ctlPane').addEventListener('input',e=>{ const k=e.target.dataset.k; if(!k) return; const v=+e.target.value, b=E.hsl[E.band];
+  if (k==='bh') b.h=v; else if (k==='bs') b.s=v; else if (k==='bl2') b.l=v; else if (k==='gshh') E.gsh.h=v; else if (k==='gsha') E.gsh.a=v; else if (k==='ghih') E.ghi.h=v; else if (k==='ghia') E.ghi.a=v; else E[k]=v; soon(); });
+$('ctlPane').addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+  if (t.dataset.fmt){ E.fmt=t.dataset.fmt; } else if (t.dataset.img){ E.img=t.dataset.img; } else if (t.dataset.band){ E.band=t.dataset.band; lastCtl='x'; }
+  else if (t.hasAttribute('data-pick')){ E.pick=!E.pick; lastCtl='x'; }
+  else if (t.dataset.preset){ E.curve={line:[[0,0],[1,1]],s:[[0,0],[.28,.15],[.72,.85],[1,1]],fade:[[0,.12],[.5,.52],[1,.97]],inv:[[0,1],[1,0]]}[t.dataset.preset].map(p=>[...p]); }
+  else return; soon(); });
+// 스포이트
+cv.addEventListener('click',e=>{ if(!E.pick) return; const r=cv.getBoundingClientRect(), x=Math.round((e.clientX-r.left)*W/r.width), y=Math.round((e.clientY-r.top)*H/r.height);
+  const src=source(E.img,E.fmt); let s=[0,0,0],n=0; for (let yy=y-2;yy<=y+2;yy++) for (let xx=x-2;xx<=x+2;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const p=(yy*W+xx)*3; s[0]+=src[p];s[1]+=src[p+1];s[2]+=src[p+2];n++; }
+  s=s.map(v=>v/n); const d=PL.kelvinRGB(5500); let best=5500,bd=1e9;
+  for (let K=2000;K<=10000;K+=25){ const a=PL.kelvinRGB(K), rr=s[0]*d[0]/a[0], bb=s[2]*d[2]/a[2]; const dd=Math.abs(Math.log(rr/bb)); if (dd<bd){bd=dd;best=K;} }
+  const a=PL.kelvinRGB(best), rr=s[0]*d[0]/a[0], bb=s[2]*d[2]/a[2], target=(rr+bb)/2;
+  E.temp=best; E.tint=Math.round(clamp(-200*Math.log2(target/s[1]),-100,100)); E.pick=false; lastCtl='x';
+  engine&&engine.record({kind:'pick',x,y,temp:E.temp,tint:E.tint}); soon(); });
+// 원본 보기
+const bb=$('beforeBtn'); const on=v=>()=>{ before=v; soon(); };
+bb.addEventListener('pointerdown',on(true)); bb.addEventListener('pointerup',on(false)); bb.addEventListener('pointerleave',on(false));
+
+/* ---------- 커브 편집기 ---------- */
+function drawCurve(hist){
+  if (!curveSvg) return; const lut=curveLUT(E.curve); let h='';
+  if (hist){ const mx=Math.max(...Array.from(hist.hl).slice(1,-1),1); h+=`<path d="M0,256 ${Array.from(hist.hl).map((v,i)=>`L${i*4+2},${256-Math.min(1,v/mx)*90}`).join(' ')} L256,256Z" fill="var(--line-strong)" opacity=".6"/>`; }
+  for (let k=1;k<4;k++) h+=`<line x1="${k*64}" x2="${k*64}" y1="0" y2="256" stroke="var(--line)"/><line y1="${k*64}" y2="${k*64}" x1="0" x2="256" stroke="var(--line)"/>`;
+  h+=`<line x1="0" y1="256" x2="256" y2="0" stroke="var(--muted)" stroke-dasharray="3 4" opacity=".6"/>`;
+  h+=`<path d="${Array.from(lut).map((v,i)=>`${i?'L':'M'}${i+.5},${256-v*256}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  E.curve.forEach((p,i)=>h+=`<circle cx="${p[0]*256}" cy="${256-p[1]*256}" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5" data-i="${i}" style="cursor:grab"/>`);
+  curveSvg.innerHTML=h;
+}
+function bindCurve(){
+  let di=-1; const pos=e=>{ const r=curveSvg.getBoundingClientRect(); return [clamp((e.clientX-r.left)/r.width,0,1), clamp(1-(e.clientY-r.top)/r.height,0,1)]; };
+  curveSvg.addEventListener('pointerdown',e=>{ const c=e.target.closest('circle'); const [x,y]=pos(e);
+    if (c) di=+c.dataset.i; else { E.curve.push([x,y]); E.curve.sort((a,b)=>a[0]-b[0]); di=E.curve.findIndex(p=>p[0]===x&&p[1]===y); }
+    curveSvg.setPointerCapture(e.pointerId); soon(); });
+  curveSvg.addEventListener('pointermove',e=>{ if(di<0) return; const [x,y]=pos(e), n=E.curve.length;
+    const lo=di===0?0:E.curve[di-1][0]+0.02, hi=di===n-1?1:E.curve[di+1][0]-0.02;
+    E.curve[di]=[di===0?Math.min(x,hi):di===n-1?Math.max(x,lo):clamp(x,lo,hi), y]; soon(); });
+  curveSvg.addEventListener('pointerup',()=>{ di=-1; });
+  curveSvg.addEventListener('dblclick',e=>{ const c=e.target.closest('circle'); if(!c) return; const i=+c.dataset.i; if (i>0&&i<E.curve.length-1){ E.curve.splice(i,1); soon(); } });
+}
+
+/* ---------- 레슨 ---------- */
+const lab={
+  apply(set){ Object.assign(E, JSON.parse(JSON.stringify(DEF)), JSON.parse(JSON.stringify(set))); lastCtl='x'; draw(); },
+  get(){ return Object.assign({}, E, M); },
+  state(){ const {img,fmt,temp,tint,exp,contrast,hi,sh,wh,bl,curve,sat,vib,gsh,ghi}=E; const hsl={}; for (const [k,v] of Object.entries(E.hsl)) if (v.h||v.s||v.l) hsl[k]=v; return {img,fmt,temp,tint,exp:+(+exp).toFixed(1),contrast,hi,sh,wh,bl,curve:curve.map(p=>p.map(v=>+v.toFixed(2))),hsl,sat,vib,gsh,ghi}; },
+  restore(s){ if(!s) return; Object.assign(E,s); E.hsl=Object.assign(zeroHSL(),s.hsl||{}); },
+};
+const LESSONS=[
+ {id:'raw',n:1,lv:1,title:'RAW와 JPEG',one:'RAW는 굽기 전 반죽, JPEG는 구운 빵. JPEG에서 하얗게 날아간 건 돌아오지 않지만, RAW는 1~2스톱 되살릴 수 있어요.',steps:[
+  {set:{img:'backlit',fmt:'jpeg',show:['fmt','exp','tone'],lock:['fmt']},say:'노을 역광 사진이에요. 하늘이 <b>하얗게 날아갔어요</b>(히스토그램 오른쪽 끝 빨간 선). 지금 파일은 <b>JPEG</b>.'},
+  {q:'JPEG에서 노출을 −2 내리면 하얀 하늘은?',c:['원래 노을 색이 돌아온다','칙칙한 회색 덩어리가 될 뿐이다'],a:1,why:'JPEG에서 하얀 픽셀은 이미 255(최대)로 꽉 찬 숫자예요. 원래 얼마나 밝았는지, 무슨 색이었는지 정보가 없어서 내려 봐야 회색이 돼요.'},
+  {goal:'직접 확인: 노출을 −1 이하로 내려 보세요.',check:s=>s.exp<=-1,done:'회색 덩어리죠. 이번엔 같은 장면을 RAW로.'},
+  {set:{img:'backlit',fmt:'raw',show:['fmt','exp','tone'],lock:['fmt']},goal:'이제 <b>RAW</b>예요. 노출과 하이라이트를 내려서 하늘을 되살리세요 (잘림 1% 이하).',hint:'하이라이트 −100, 노출 −1 근처부터.',check:s=>s.fmt==='raw'&&s.hist.hi<=0.01,done:'노을 색이 돌아왔어요. RAW는 센서가 받은 밝기를 넉넉한 숫자로 갖고 있어서, 화면 밖으로 넘친 밝기도 끌어내릴 수 있어요.'},
+ ]},
+ {id:'wb',n:2,lv:1,title:'화이트밸런스',one:'흰 건 희게. 색온도 슬라이더는 "이 사진을 찍은 빛의 온도". 전구(주황) 사진은 낮춰서(3000K 근처) 고쳐요.',steps:[
+  {set:{img:'indoor',show:['wb'],temp:5500},say:'주황빛 전구 조명 아래에서 찍었는데 카메라가 <b>햇빛(5500K)</b>이라고 생각하고 찍었어요. 그래서 전체가 주황으로 물들었어요. 오른쪽 카드의 회색 칸 숫자(R, G, B)를 보세요. R이 훨씬 크죠.'},
+  {q:'색온도 슬라이더를 어느 쪽으로?',c:['올린다 (더 큰 K)','내린다 (더 작은 K)'],a:1,why:'슬라이더 값 = "이 빛의 온도는 이거였어". 전구는 약 2700~3000K라서 낮춰 알려 주면, 프로그램이 그만큼 파랑을 더해 상쇄해요. 헷갈리기 쉬워요: 숫자를 낮추면 사진은 파래져요.'},
+  {goal:'회색 카드를 <b>중립</b>(R≈G≈B)으로 맞추세요. 슬라이더나 스포이트(회색 칸을 콕) 아무거나.',check:s=>{ const c=s.card; return Math.max(Math.abs(c[0]-c[1]),Math.abs(c[2]-c[1]))<0.025; }},
+  {key:'정확히 맞춘 다음, 분위기는 일부러 옮겨도 돼요. 노을이나 촛불 사진을 완벽한 중립으로 만들면 느낌이 사라져요.'},
+ ]},
+ {id:'tone',n:3,lv:2,title:'톤 조정',one:'노출(전체) → 화이트·블랙(양 끝) → 하이라이트·섀도(중간). 역광 얼굴은 섀도↑, 날아갈 듯한 하늘은 하이라이트↓.',steps:[
+  {set:{img:'backlit',fmt:'raw',show:['exp','tone']},say:'촬영 실험실 레슨 10의 그 사진. 하늘을 지키느라 <b>얼굴이 어둡게</b> 찍혔어요. RAW라서 아직 기회가 있어요.'},
+  {q:'얼굴만 밝히고 하늘은 그대로 두려면?',c:['노출 올리기','섀도 올리기','대비 올리기'],a:1,why:'노출은 전부를 똑같이 올려서 하늘도 같이 날아가요. 섀도는 어두운 영역만 골라 올려요. 대비를 올리면 어두운 얼굴은 오히려 더 어두워져요.'},
+  {goal:'얼굴 밝기를 30% 이상으로, 하늘 잘림은 2% 이하로.',hint:'섀도 + 로 얼굴, 하이라이트 − 로 하늘. 모자라면 노출을 살짝.',check:s=>s.face>=0.30&&s.hist.hi<=0.02},
+  {key:'세게 하면 "HDR 느낌"(밋밋하고 가짜 같음)이 나요. 조금씩, 원본 보기 버튼으로 비교하면서.'},
+ ]},
+ {id:'curve',n:4,lv:2,title:'톤 커브',one:'가로 = 원래 밝기, 세로 = 바꿀 밝기. 기울기 = 대비. S자는 대비↑, 왼쪽 아래 끝 올리면 페이드.',steps:[
+  {set:{img:'flat',show:['curve']},say:'안개 낀 밋밋한 사진이에요. 히스토그램이 <b>가운데에만 몰려</b> 있어요. 아래 커브 편집기는 가로가 원래 밝기, 세로가 바꿀 밝기예요. 지금은 대각선 = 아무 변화 없음.'},
+  {q:'S자 커브(밝은 쪽은 올리고 어두운 쪽은 내림)를 만들면?',c:['대비가 커진다','대비가 줄어든다','색이 바뀐다'],a:0,why:'가운데 구간이 가파라져요. 기울기가 1보다 크면 원래 조금 다른 밝기들이 더 벌어져요. 그게 대비예요.'},
+  {goal:'커브를 직접 끌어서 대비(밝기 표준편차, 읽기 칸에 있어요)를 <b>0.12 이상</b>으로. 지금은 0.07이에요.',hint:'어두운 쪽 점(1/4 지점)을 아래로, 밝은 쪽(3/4 지점)을 위로. "S자" 버튼은 써도 되지만 직접 해 보면 더 잘 남아요.',check:s=>s.hist.sd>=0.12},
+  {goal:'이번엔 <b>페이드</b>: 커브 왼쪽 아래 끝점을 위로 올려서 가장 어두운 곳을 회색빛(밝기 10% 이상)으로.',check:s=>s.p1>=0.1,done:'검정이 회색으로 떠서 필름처럼 바랜 느낌. 유행하는 "감성 보정"의 절반이 이거예요.'},
+ ]},
+ {id:'hsl',n:5,lv:2,title:'HSL',one:'색 하나만 골라 바꾸기. H = 무슨 색, S = 진하기, L = 밝기. 하늘을 짙게: 파랑 L 내리기.',steps:[
+  {set:{img:'day',show:['hsl','sat'],band:'blue'},say:'맑은 낮 사진. 하늘을 더 <b>짙은 파랑</b>으로 만들고 싶어요. 그런데 노란 우비와 풀은 그대로 두고 싶어요.'},
+  {q:'전체 <b>채도</b>를 올리면?',c:['하늘만 진해진다','우비, 풀, 피부까지 전부 진해진다'],a:1,why:'채도는 모든 색에 똑같이 걸려요. 하나만 바꾸려면 HSL에서 그 색만 골라요.'},
+  {goal:'HSL에서 <b>파랑</b>을 골라 밝기(L)를 −30 이하로. 전체 채도는 건드리지 말고.',check:s=>s.hsl.blue.l<=-30&&s.sat===0},
+  {goal:'심화: 흑백 사진 만들기. 전체 채도를 −100으로 하고, 파랑 L은 내린 채로 두면 하늘이 극적으로 어두워져요.',check:s=>s.sat<=-100&&s.hsl.blue.l<=-30,done:'흑백에서도 원래 색에 따라 밝기를 따로 정할 수 있어요. 옛날 흑백 필름 작가들이 렌즈 앞에 빨간 필터를 끼운 효과예요.'},
+ ]},
+ {id:'grade',n:6,lv:3,title:'컬러 그레이딩',one:'그림자와 하이라이트에 다른 색을 살짝. 그림자 청록 + 하이라이트 주황 = 영화 느낌(보색이라 서로 돋보임).',steps:[
+  {set:{img:'day',show:['grade']},say:'화이트밸런스가 "정확하게"라면 그레이딩은 "분위기"예요. 어두운 곳과 밝은 곳에 서로 다른 색을 섞어요.'},
+  {q:'영화 포스터에서 그림자는 청록, 하이라이트는 주황을 자주 쓰는 이유는?',c:['두 색이 색상환 반대편(보색)이라 서로 돋보여서','그냥 유행이라서','청록이 제일 싼 색이라서'],a:0,why:'피부는 주황 계열이라, 배경을 청록으로 밀면 사람이 배경에서 톡 튀어나와요.'},
+  {goal:'그림자 색을 <b>청록</b>(160°~220°), 양 20 이상. 하이라이트 색을 <b>주황</b>(20°~50°), 양 20 이상.',check:s=>s.gsh.h>=160&&s.gsh.h<=220&&s.gsh.a>=20&&s.ghi.h>=20&&s.ghi.h<=50&&s.ghi.a>=20},
+  {key:'조금만. 원본 보기로 비교해서 "티 안 나게 좋아졌다" 정도가 가장 좋아요.'},
+ ]},
+];
+let engine=null;
+engine=PL.engine({lsKey:'photo-edit-v1',lessons:LESSONS,lab,welcomeTitle:'가상 현상실',welcome:'사진은 계산으로 만든 가상 RAW예요(하늘이 화면보다 밝게 저장돼 있어서 되살리기도 돼요). 아래 슬라이더와 커브로 직접 다듬어 보고, <b>원본 보기</b>를 누르고 있으면 보정 전과 비교돼요.',
+  onRender(){ lastCtl='x'; soon(); }});
+soon();
+addEventListener('resize',()=>soon());
+})();
+</script>
+</body>
+</html>

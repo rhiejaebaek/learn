@@ -1,0 +1,78 @@
+/* 사진 실험실 공통 (촬영·보정). 바탕 테마는 assets/calm.css.
+   사진을 볼 때는 주변이 무채색이어야 색을 바르게 판단할 수 있어서, 사진 둘레는 회색 계열만 써요. */
+
+.crumbs .dot{width:8px;height:8px;border-radius:50%;background:var(--area-photo,#0f8a9d);display:inline-block}
+#saveInfo{font-size:12px;color:var(--muted)}
+
+/* 레슨 지도: 번호 칩 */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer;white-space:nowrap;min-height:36px}
+.chip .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface2);font:600 11px var(--mono);color:var(--muted)}
+.chip.done .n{background:var(--ok);color:var(--surface)}
+.chip.cur{border-color:var(--accent);background:var(--accent-soft)}
+.chip .lvl{font-size:11px;color:var(--muted)}
+.chipsLabel{font-size:12px;color:var(--muted);margin:10px 0 4px}
+
+/* 배치: 넓은 화면은 왼쪽 사진+조작, 오른쪽 레슨. 좁은 화면은 사진이 위에 붙어 있고 레슨, 조작 순. */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"view side" "ctl side";gap:16px;padding-block:14px 48px;align-items:start}
+#view{grid-area:view}#side{grid-area:side}#ctl{grid-area:ctl}
+#side{position:sticky;top:12px}
+@media(max-width:980px){
+  .lab{grid-template-columns:minmax(0,1fr);grid-template-areas:"view" "side" "ctl"}
+  #side{position:static}
+  #view{position:sticky;top:0;z-index:5;margin-inline:calc(-1 * max(4vw,16px));padding:8px max(4vw,16px) 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #view .panel{border-radius:10px}
+  #view .photo canvas{max-height:28vh;width:auto;max-width:100%}
+  #view .hist{height:34px}
+  #view .histWrap .cap{display:none}
+  #view .readout{padding:6px 10px;font-size:12px}
+}
+
+/* 사진 */
+.photo{background:#1a1a1c;display:grid;place-items:center}
+.photo canvas{display:block;width:100%;height:auto;object-fit:contain;touch-action:none}
+.readout{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+.readout b{color:var(--ink);font:600 13px var(--mono)}
+.readout .warn{color:var(--bad);font-weight:600}
+.readout .okc{color:var(--ok);font-weight:600}
+.hist{display:block;width:100%;height:54px}
+.histWrap{padding:6px 12px 8px;border-top:1px solid var(--line)}
+.histWrap .cap{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* 노출계 (카메라 화면 아래 눈금처럼) */
+.meter{display:flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--muted)}
+.meter svg{display:block;width:150px;height:22px}
+
+/* 조작판 */
+#ctl .pane{display:flex;flex-direction:column;gap:14px}
+.ctlRow{display:grid;grid-template-columns:88px minmax(0,1fr) 72px;gap:10px;align-items:center}
+.ctlRow label{font-size:14px;font-weight:600}
+.ctlRow label small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.ctlRow output{font:600 14px var(--mono);text-align:right}
+.ctlRow input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
+.ctlRow.locked{opacity:.45}
+.ctlRow.auto output{color:var(--accent)}
+.ctlRow.auto output::after{content:" A";font-size:10px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface2);flex-wrap:wrap}
+.seg button{flex:1;min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;padding:4px 8px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
+.seg button[disabled]{opacity:.4;cursor:default}
+.segRow{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center}
+.segRow>span{font-size:14px;font-weight:600}
+.segNote{font-size:12px;color:var(--muted);margin:-6px 0 0 98px}
+.hidden{display:none!important}
+
+/* 레슨 칸 */
+.lvTag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--surface2);color:var(--muted);margin-left:6px;vertical-align:3px}
+.done-note{color:var(--ok);font-weight:600}
+.logList{list-style:none;margin:0;padding:0;font-size:14px}
+.logList li{padding:8px 0;border-bottom:1px solid var(--line)}
+.logList .m{font-size:12px;color:var(--muted)}
+.stat{display:flex;gap:16px;margin:0 0 12px}
+.stat div{flex:1;padding:10px;border-radius:12px;background:var(--surface2);text-align:center}
+.stat b{display:block;font:700 20px var(--mono)}
+.stat span{font-size:12px;color:var(--muted)}
+
+/* 커브 편집기 */
+.curve{display:block;width:100%;max-width:320px;aspect-ratio:1;touch-action:none;border-radius:10px;background:var(--surface2);cursor:crosshair}
+.curveBox{display:flex;flex-direction:column;gap:8px;align-items:flex-start}

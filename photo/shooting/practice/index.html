@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>촬영 실험실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../assets/calm.css">
+<link rel="stylesheet" href="../../lab.css">
+</head>
+<body>
+<header class="wrap">
+  <nav class="crumbs"><a href="../../../">HOME</a> › <span class="dot"></span><a href="../../../#photo">사진</a> › 촬영</nav>
+  <h1>촬영 실험실</h1>
+  <p class="sub">가상 카메라로 조리개·셔터·ISO를 돌려 봐요. 먼저 예측하고, 찍어서 확인. <span id="saveInfo"></span></p>
+  <div class="chipsLabel">레슨</div>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="wrap lab">
+  <section id="view">
+    <div class="panel">
+      <div class="photo"><canvas id="cv" width="480" height="320" aria-label="가상 카메라로 찍은 사진"></canvas></div>
+      <div class="readout" id="readout"></div>
+      <div class="histWrap" id="histWrap"><canvas class="hist" id="hist"></canvas><div class="cap"><span>검정</span><span>히스토그램</span><span>흰색</span></div></div>
+    </div>
+  </section>
+  <aside id="side" class="panel">
+    <div class="tabs" id="tabs"><button data-tab="lesson" class="on">레슨</button><button data-tab="cards">외우기</button><button data-tab="log">기록</button></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+  <section id="ctl" class="panel">
+    <div class="ph">카메라</div>
+    <div class="pane" id="ctlPane"></div>
+  </section>
+</div>
+<script src="../../lab.js"></script>
+<script>
+(function(){
+const {$, esc, clamp, W, H} = PL;
+const NS=[1.4,2,2.8,4,5.6,8,11,16,22];
+const TS=[1/4000,1/2000,1/1000,1/500,1/250,1/125,1/60,1/30,1/15,1/8,1/4,1/2,1,2,4];
+const ISOS=[100,200,400,800,1600,3200,6400,12800];
+const SPEED=900;
+let K=1; // 맑은 낮 장면이 f/8 · 1/250초 · ISO 100에서 적정이 되게 맞춤 (아래 sceneMean 정의 뒤)
+const SCENES={day:'맑은 낮',snow:'눈밭',backlit:'역광',night:'밤'};
+const FOCI={1.4:'앞 풀',4:'주인공',1000:'먼 산'};
+const MODES={M:'M',A:'A',S:'S',P:'P'};
+const MODE_NOTE={M:'M 수동: 셋 다 내가 정해요.',A:'A 조리개 우선: 조리개는 내가, 셔터는 카메라가.',S:'S 셔터 우선: 셔터는 내가, 조리개는 카메라가.',P:'P 자동: 조리개와 셔터를 카메라가. 밝기는 노출 보정으로.'};
+const fmtT=t=>t>=1?`${+t.toFixed(t<10?1:0)}초`:`1/${Math.round(1/t)}`;
+const fmtN=n=>`f/${n<10?+n.toFixed(1):Math.round(n)}`;
+
+// 실험 상태
+let S={view:'photo',scene:'day',mode:'M',N:8,t:1/250,iso:100,ec:0,focus:4,focal:35,ang:30,size:.2,crop:[96,64],show:['N','t','iso'],lock:[],aN:8,aT:1/250};
+const DEF=JSON.parse(JSON.stringify(S));
+let M={}; // 측정값
+
+// 장면 평균 밝기 (측광용): 흐림 없이 한 번만
+const meanCache={};
+function sceneMean(scene){
+  if (meanCache[scene]) return meanCache[scene];
+  const r=PL.radiance({scene}); let s=0,ws=0;
+  for (let y=0;y<H;y+=2) for (let x=0;x<W;x+=2){ const p=(y*W+x)*3; const l=Math.min(4,PL.luma(r[p],r[p+1],r[p+2])); const dx=(x-W/2)/W, dy=(y-H/2)/H, w=1.5-Math.min(1,Math.hypot(dx,dy)*1.6); s+=l*w; ws+=w; }
+  return meanCache[scene]=s/ws;
+}
+K=0.18/(sceneMean('day')*(1/250)/64);
+const gainOf=(N,t,iso)=>t/(N*N)*(iso/100)*K;
+function solveAuto(){
+  const mean=sceneMean(S.scene), G=0.18*Math.pow(2,S.ec)/mean;
+  if (S.mode==='A'){ S.t=clamp(G*S.N*S.N/(S.iso/100)/K, 1/8000, 30); }
+  else if (S.mode==='S'){ S.N=clamp(Math.sqrt(S.t*(S.iso/100)*K/G),1.4,22); }
+  else if (S.mode==='P'){
+    let N=8, t=G*N*N/(S.iso/100)/K;
+    if (t<1/1000){ N=16; t=G*N*N/(S.iso/100)/K; }
+    if (t>1/60){ N=4; t=G*N*N/(S.iso/100)/K; }
+    if (t>1/30){ N=1.4; t=G*N*N/(S.iso/100)/K; }
+    S.N=N; S.t=clamp(t,1/8000,30);
+  }
+}
+
+/* ---------- 그리기 ---------- */
+const cv=$('cv'), ctx=cv.getContext('2d');
+let raf=0; function soon(){ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; draw(); }); }
+function draw(){
+  if (S.view==='photo') drawPhoto(); else if (S.view==='focal') drawFocal(); else if (S.view==='light') drawLight(); else drawComp();
+  $('histWrap').classList.toggle('hidden', S.view!=='photo');
+  readout(); controls(); engine && engine.check();
+}
+function drawPhoto(){
+  if (S.mode!=='M') solveAuto();
+  const rad=PL.radiance({scene:S.scene,N:S.N,focus:S.focus,t:S.t,speed:SPEED});
+  const G=gainOf(S.N,S.t,S.iso), Q=8000*100/S.iso;
+  const img=ctx.createImageData(W,H), px=img.data; let gi=(Math.random()*PL.GN)|0; const GA=PL.GAUSS, GM=PL.GN-1;
+  for (let p=0,i=0;p<rad.length;p+=3,i+=4){
+    for (let c=0;c<3;c++){
+      const s=rad[p+c]*G; let v;
+      if (s>=1.2) v=s; else { const e=s*Q; v=(e+GA[(gi++)&GM]*Math.sqrt(e+9))/Q; }
+      px[i+c]=PL.to8(v);
+    }
+    px[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  const hist=PL.histogram(px);
+  PL.drawHist($('hist'),hist);
+  const mean=sceneMean(S.scene);
+  M={meter:Math.log2(G*mean/0.18), hist, face:PL.luma(...PL.regionMean(px,PL.REG.face)), snow:PL.luma(...PL.regionMean(px,PL.REG.snow)), sky:PL.regionMean(px,PL.REG.sky), streak:SPEED*S.t,
+     bgBlur:PL.coc(S.N,60,S.focus), subjBlur:PL.coc(S.N,4,S.focus), noise:noiseOf(S.iso,G)};
+}
+function noiseOf(iso,G){ const Q=8000*100/iso, e=0.18*Q; return Math.sqrt(e+9)/e; }
+
+function drawFocal(){
+  const f=S.focal, d=f*0.05, sc=5.29, yh=118, cx=W/2;
+  ctx.fillStyle='#bcd6ef'; ctx.fillRect(0,0,W,yh); const gr=ctx.createLinearGradient(0,0,0,yh); gr.addColorStop(0,'#5b8fd6'); gr.addColorStop(1,'#cfe3f5'); ctx.fillStyle=gr; ctx.fillRect(0,0,W,yh);
+  const P=(X,Y,D)=>[cx+X*f*sc/D, yh-(Y-1.6)*f*sc/D];
+  // 먼 산 (3km)
+  ctx.fillStyle='#8ea6c4'; ctx.beginPath(); ctx.moveTo(0,yh);
+  for (let X=-3000;X<=3000;X+=50){ const hgt=180+120*Math.sin(X/310)+60*Math.sin(X/97); const [x,y]=P(X,hgt,3000); ctx.lineTo(x,y); }
+  ctx.lineTo(W,yh); ctx.fill();
+  ctx.fillStyle='#7fa653'; ctx.fillRect(0,yh,W,H-yh);
+  // 집과 나무 (주인공 뒤 40m)
+  const D=d+40;
+  for (let X=-60;X<=60;X+=12){ const [x,y]=P(X,0,D), [,y2]=P(X,7+((X*7)%3),D), r=(y-y2)*.35; ctx.fillStyle='#3e6a3a'; ctx.beginPath(); ctx.ellipse(x,(y+y2)/2-r*.3,r,(y-y2)/2,0,0,7); ctx.fill(); }
+  { const [x1,yb]=P(-4,0,D), [x2,yt]=P(4,6,D), [,yr]=P(0,9,D); ctx.fillStyle='#e8e2d6'; ctx.fillRect(x1,yt,x2-x1,yb-yt); ctx.fillStyle='#b5523b'; ctx.beginPath(); ctx.moveTo(x1-(x2-x1)*.08,yt); ctx.lineTo((x1+x2)/2,yr); ctx.lineTo(x2+(x2-x1)*.08,yt); ctx.fill(); const [dx1]=P(-1,0,D),[dx2,dy]=P(1,2.2,D); ctx.fillStyle='#5a4636'; ctx.fillRect(dx1,dy,dx2-dx1,yb-dy); }
+  // 주인공 (크기 그대로)
+  const [px0,py0]=P(-2.2,0,d); const x=cx-60, top=yh-(1.7-1.6)*f*sc/d, foot=py0, hgt=foot-top;
+  ctx.fillStyle='#34404f'; ctx.fillRect(x-hgt*.07,foot-hgt*.32,hgt*.06,hgt*.32); ctx.fillRect(x+hgt*.01,foot-hgt*.32,hgt*.06,hgt*.32);
+  ctx.fillStyle='#e9b423'; ctx.beginPath(); ctx.moveTo(x-hgt*.15,foot-hgt*.3); ctx.quadraticCurveTo(x-hgt*.14,top+hgt*.2,x,top+hgt*.17); ctx.quadraticCurveTo(x+hgt*.14,top+hgt*.2,x+hgt*.15,foot-hgt*.3); ctx.fill();
+  ctx.fillStyle='#e2b38f'; ctx.beginPath(); ctx.ellipse(x,top+hgt*.08,hgt*.07,hgt*.085,0,0,7); ctx.fill();
+  M={focal:f, dist:d, house:P(0,0,D)[1]-P(0,6,D)[1]};
+}
+
+function drawLight(){
+  const img=ctx.createImageData(W,H), px=img.data, a=S.ang*Math.PI/180, el=0.5, s=S.size;
+  const Lx=Math.sin(a)*Math.cos(el), Ly=Math.sin(el), Lz=Math.cos(a)*Math.cos(el); // z: 카메라 쪽
+  const cx=240, cy=150, R=82, gy=232;
+  const sx=cx-Lx/Math.max(.25,Ly)*60, sw=R*(1+.25*Math.abs(Lx)/Ly), soft=6+s*70;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=(y*W+x)*4; let r,gg,b;
+    if (y<gy){ const t=y/gy; r=0.35+0.1*t; gg=0.36+0.1*t; b=0.4+0.08*t; }
+    else { let v=0.55; const dx=(x-sx)/sw, dy=(y-gy-14)/(16+s*10), dd=Math.hypot(dx,dy*2.2); const sh=1-clamp((dd*sw-sw+soft/2)/soft,0,1); v*=1-0.75*sh*(0.6+0.4*Ly); r=v*0.95; gg=v*0.92; b=v*0.88; }
+    const dx=(x-cx)/R, dy=(y-cy)/R, rr=dx*dx+dy*dy;
+    if (rr<=1){ const nz=Math.sqrt(1-rr), nx=dx, ny=-dy; const nl=nx*Lx+ny*Ly+nz*Lz; const w=0.05+s*0.9; let d=clamp((nl+w)/(1+w),0,1); d=d*d*(3-2*d); const rim=Math.pow(1-nz,3)*clamp(-Lz,0,1)*1.6; const tex=1; const v=(0.06+0.94*d)*tex+rim; r=v*0.86; gg=v*0.62; b=v*0.48; }
+    px[i]=PL.to8(r*r*0.9); px[i+1]=PL.to8(gg*gg*0.9); px[i+2]=PL.to8(b*b*0.9); px[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  // 위에서 내려다본 작은 지도: 아래가 카메라, 가운데가 공, 점이 빛
+  const mx=52, my=52, mr=34;
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(mx,my,mr+12,0,7); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(mx,my,mr,0,7); ctx.stroke();
+  ctx.fillStyle='#d9a27f'; ctx.beginPath(); ctx.arc(mx,my,7,0,7); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.fillRect(mx-6,my+mr+2,12,7);
+  const lx=mx+Math.sin(a)*mr, ly=my+Math.cos(a)*mr; ctx.fillStyle='#ffe7a3'; ctx.beginPath(); ctx.arc(lx,ly,3+s*7,0,7); ctx.fill();
+  ctx.font='11px Pretendard Variable, sans-serif'; ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.fillText('카메라',mx,my+mr+22); ctx.textAlign='start';
+  M={ang:S.ang,size:S.size};
+}
+
+let base=null;
+function drawComp(){
+  if (!base){ const rad=PL.radiance({scene:'day',N:5.6,focus:4}), G=0.18/sceneMean('day'); const im=ctx.createImageData(W,H); for (let p=0,i=0;p<rad.length;p+=3,i+=4){ im.data[i]=PL.to8(rad[p]*G);im.data[i+1]=PL.to8(rad[p+1]*G);im.data[i+2]=PL.to8(rad[p+2]*G);im.data[i+3]=255; } base=im; }
+  ctx.putImageData(base,0,0);
+  const [x,y]=S.crop, w=288, h=192;
+  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,W,y); ctx.fillRect(0,y+h,W,H-y-h); ctx.fillRect(0,y,x,h); ctx.fillRect(x+w,y,W-x-w,h);
+  ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.5; ctx.strokeRect(x+.5,y+.5,w,h);
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1; ctx.beginPath(); for (let k=1;k<3;k++){ ctx.moveTo(x+w*k/3,y); ctx.lineTo(x+w*k/3,y+h); ctx.moveTo(x,y+h*k/3); ctx.lineTo(x+w,y+h*k/3); } ctx.stroke();
+  const [hx,hy]=PL.HEAD; let best=1e9; for (const a of [1,2]) for (const b of [1,2]) best=Math.min(best,Math.hypot(x+w*a/3-hx,y+h*b/3-hy));
+  const horizon=198-y; // 지평선 위치 (자른 화면 안에서)
+  M={third:best, center:Math.hypot(x+w/2-hx,y+h/2-hy), horizonFrac:horizon/h};
+}
+// 자르기 틀 끌기
+let drag=null;
+cv.addEventListener('pointerdown',e=>{ if(S.view!=='comp') return; const r=cv.getBoundingClientRect(), k=W/r.width; drag={x:e.clientX,y:e.clientY,c:[...S.crop],k}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; S.crop=[clamp(Math.round(drag.c[0]+(e.clientX-drag.x)*drag.k),0,W-288), clamp(Math.round(drag.c[1]+(e.clientY-drag.y)*drag.k),0,H-192)]; soon(); });
+cv.addEventListener('pointerup',()=>{ drag=null; });
+
+/* ---------- 읽기 칸, 조작판 ---------- */
+function meterSVG(m){
+  const x=v=>75+clamp(v,-3.3,3.3)*20; let t='';
+  for (let i=-3;i<=3;i++) t+=`<line x1="${x(i)}" x2="${x(i)}" y1="${i?6:3}" y2="14" stroke="currentColor" stroke-width="${i?1:1.5}" opacity="${i?.5:1}"/>`;
+  return `<svg viewBox="0 0 150 22" aria-hidden="true">${t}<path d="M${x(m)-5},21 L${x(m)},15 L${x(m)+5},21Z" fill="${Math.abs(m)<=.5?'var(--ok)':'var(--accent)'}"/></svg>`;
+}
+function readout(){
+  let h='';
+  if (S.view==='photo'){
+    const m=M.meter, s=Math.abs(m)<0.25?'적정':m>0?`+${m.toFixed(1)} 밝음`:`${m.toFixed(1)} 어두움`;
+    h=`<b>${fmtN(S.N)}</b><b>${fmtT(S.t)}</b><b>ISO ${S.iso}</b>${S.mode!=='M'?`<span>노출 보정 <b>${S.ec>0?'+':''}${S.ec.toFixed(1)}</b></span>`:''}<span class="meter">${meterSVG(m)} ${s}</span>`;
+    if (M.hist.hi>0.01) h+=`<span class="warn">하이라이트 잘림 ${(M.hist.hi*100).toFixed(1)}%</span>`;
+    if (M.hist.lo>0.02) h+=`<span class="warn">섀도 뭉개짐 ${(M.hist.lo*100).toFixed(1)}%</span>`;
+  } else if (S.view==='focal') h=`<b>${S.focal}mm</b><span>주인공까지 <b>${M.dist.toFixed(1)}m</b></span><span>주인공 크기는 그대로 맞춰 둠</span>`;
+  else if (S.view==='light') h=`<span>방향 <b>${S.ang}°</b> (${S.ang<35?'순광':S.ang<125?'측광':'역광'})</span><span>광원 크기 <b>${Math.round(S.size*100)}%</b> (${S.size<.35?'하드':S.size>.65?'소프트':'중간'})</span>`;
+  else h=`<span>틀을 끌어서 옮겨요</span><span>주인공 얼굴 ↔ 가장 가까운 교차점 <b>${Math.round(M.third)}px</b></span>`;
+  $('readout').innerHTML=h;
+}
+function row(id,label,sub,min,max,step,val,out){
+  const auto=(id==='t'&&(S.mode==='A'||S.mode==='P'))||(id==='N'&&(S.mode==='S'||S.mode==='P'));
+  const locked=S.lock.includes(id)||auto;
+  return `<div class="ctlRow ${S.lock.includes(id)?'locked':''} ${auto?'auto':''}"><label for="r_${id}">${label}<small>${sub}</small></label><input type="range" id="r_${id}" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${val}" ${locked?'disabled':''}><output>${out}</output></div>`;
+}
+const nearest=(arr,v,log=true)=>{ let bi=0,bd=1e9; arr.forEach((a,i)=>{ const d=Math.abs(log?Math.log(a/v):a-v); if(d<bd){bd=d;bi=i;} }); return bi; };
+function seg(key,label,opts){ const dis=S.lock.includes(key); return `<div class="segRow"><span>${label}</span><div class="seg">${Object.entries(opts).map(([k,v])=>`<button data-seg="${key}" data-v="${k}" class="${String(S[key])===k?'on':''}" ${dis?'disabled':''}>${v}</button>`).join('')}</div></div>`; }
+let lastCtl='';
+function controls(){
+  let h='';
+  const sh=k=>S.show.includes(k);
+  if (S.view==='photo'){
+    if (sh('scene')) h+=seg('scene','장면',SCENES);
+    if (sh('mode')) h+=seg('mode','모드',MODES)+`<p class="segNote">${MODE_NOTE[S.mode]}</p>`;
+    if (sh('N')) h+=row('N','조리개','f값',0,NS.length-1,1,nearest(NS,S.N),fmtN(S.N));
+    if (sh('t')) h+=row('t','셔터','열려 있는 시간',0,TS.length-1,1,nearest(TS,S.t),fmtT(S.t));
+    if (sh('iso')) h+=row('iso','ISO','증폭',0,ISOS.length-1,1,nearest(ISOS,S.iso),S.iso);
+    if (sh('ec')) h+=row('ec','노출 보정','자동에 더하기',-3,3,1/3,S.ec,(S.ec>0?'+':'')+S.ec.toFixed(1));
+    if (sh('focus')) h+=seg('focus','초점',FOCI);
+  } else if (S.view==='focal') h+=row('focal','초점거리','mm',16,200,1,S.focal,S.focal+'mm');
+  else if (S.view==='light'){ h+=row('ang','빛 방향','0=정면, 180=뒤',0,180,5,S.ang,S.ang+'°'); h+=row('size','광원 크기','작게 ↔ 크게',0,1,.05,S.size,Math.round(S.size*100)+'%'); }
+  else h+=`<p class="hint" style="margin:0">사진 위의 흰 틀을 손가락이나 마우스로 끌어요. 틀 안이 최종 사진이에요.</p>`;
+  const sig=h.replace(/value="[^"]*"|<output>[^<]*<\/output>/g,'');
+  if (sig!==lastCtl){ $('ctlPane').innerHTML=h; lastCtl=sig; }
+  else { // 값만 갱신 (슬라이더를 잡고 있는 동안 다시 만들지 않게)
+    $('ctlPane').querySelectorAll('input[type=range]').forEach(inp=>{ const k=inp.dataset.k; const v={N:nearest(NS,S.N),t:nearest(TS,S.t),iso:nearest(ISOS,S.iso),ec:S.ec,focal:S.focal,ang:S.ang,size:S.size}[k]; if (document.activeElement!==inp) inp.value=v; inp.nextElementSibling.textContent={N:fmtN(S.N),t:fmtT(S.t),iso:S.iso,ec:(S.ec>0?'+':'')+S.ec.toFixed(1),focal:S.focal+'mm',ang:S.ang+'°',size:Math.round(S.size*100)+'%'}[k]; });
+  }
+}
+$('ctlPane').addEventListener('input',e=>{ const k=e.target.dataset.k; if(!k) return; const v=+e.target.value;
+  if (k==='N') S.N=NS[v]; else if (k==='t') S.t=TS[v]; else if (k==='iso') S.iso=ISOS[v]; else S[k]=v; soon(); });
+$('ctlPane').addEventListener('click',e=>{ const b=e.target.closest('[data-seg]'); if(!b) return; const k=b.dataset.seg, v=b.dataset.v; S[k]=(k==='focus')?+v:v; if (k==='mode'&&v==='M'){ S.N=NS[nearest(NS,S.N)]; S.t=TS[nearest(TS,S.t)]; } if (k==='mode'&&v==='S') S.t=TS[nearest(TS,S.t)]; if (k==='mode'&&v==='A') S.N=NS[nearest(NS,S.N)]; soon(); });
+
+/* ---------- 레슨 ---------- */
+const lab={
+  apply(set){ Object.assign(S, JSON.parse(JSON.stringify(DEF)), set); lastCtl='x'; draw(); },
+  get(){ return Object.assign({}, S, M); },
+  state(){ const {view,scene,mode,N,t,iso,ec,focus,focal,ang,size,crop}=S; return {view,scene,mode,N:+N.toFixed(2),t:+t.toPrecision(3),iso,ec:+ec.toFixed(2),focus,focal,ang,size,crop}; },
+  restore(s){ Object.assign(S,s||{}); },
+};
+const P=['N','t','iso'];
+const LESSONS=[
+ {id:'exposure',n:1,lv:1,title:'노출',one:'사진의 밝기 = 센서에 들어온 빛의 양. 많으면 하얗게 날아가고, 적으면 까맣게 묻혀요.',steps:[
+  {set:{N:8,t:1/15,iso:100,show:['t'],lock:[]},say:'이 사진은 <b>하얗게 날아갔어요.</b> 셔터가 오래 열려서 빛이 너무 많이 들어왔거든요. 아래 눈금(노출계)도 오른쪽 끝, "밝음"을 가리켜요.'},
+  {q:'셔터가 열려 있는 시간을 <b>짧게</b> 하면 사진은?',c:['더 밝아진다','더 어두워진다','그대로다'],a:1,why:'빛이 들어오는 시간이 줄면 쌓이는 빛도 줄어요. 수도꼭지를 짧게 틀면 컵에 물이 덜 차는 것처럼.'},
+  {goal:'셔터 슬라이더만 움직여서 노출계 화살표를 <b>가운데(적정)</b>로 맞춰 보세요.',hint:'왼쪽으로 갈수록 짧은 시간이에요. 1/15 → 1/30 → 1/60 …',check:s=>Math.abs(s.meter)<=0.5,done:'노출계 가운데 = 카메라가 생각하는 "적당한 밝기". 다음 레슨에서 이 눈금 한 칸이 무슨 뜻인지 봐요.'},
+ ]},
+ {id:'stop',n:2,lv:1,title:'스톱',one:'빛 두 배 = 1스톱. 셔터 시간 2배, ISO 2배, 조리개 한 칸이 모두 1스톱.',steps:[
+  {set:{N:8,t:1/250,iso:100,show:P},say:'노출계 눈금 한 칸이 <b>1스톱</b>이에요. 빛이 <b>두 배</b>면 +1스톱, <b>반</b>이면 −1스톱.'},
+  {q:'셔터 1/250 → 1/125, 그리고 ISO 100 → 200. 모두 합쳐 몇 스톱 밝아질까요?',c:['1스톱','2스톱 (4배)','3스톱','4스톱'],a:1,why:'셔터 시간 두 배(+1) 그리고 ISO 두 배(+1). 더하면 +2스톱, 빛으로는 2×2 = 4배예요. 스톱은 곱하기를 더하기로 바꾼 단위라서 편해요.'},
+  {goal:'조리개를 <b>f/5.6</b>으로 바꾼 다음, <b>셔터만</b> 움직여서 다시 적정 노출로 돌아오세요.',hint:'f/8 → f/5.6은 구멍이 커져서 +1스톱. 셔터로 −1스톱 갚으면 돼요.',check:s=>Math.abs(s.N-5.6)<.1&&Math.abs(s.meter)<=0.5&&s.iso===100},
+  {key:'두 배는 한 칸. 조리개 f값 순서 1.4 · 2 · 2.8 · 4 · 5.6 · 8 · 11 · 16 은 한 칸씩 빛이 반으로 줄어요.'},
+ ]},
+ {id:'aperture',n:3,lv:1,title:'조리개',one:'f값 작을수록 구멍이 크다. f/2는 밝고 배경이 녹고, f/16은 어둡고 다 또렷.',steps:[
+  {set:{N:8,t:1/250,show:['N','mode'],mode:'A',lock:['mode']},say:'지금은 <b>A 모드(조리개 우선)</b>예요. 조리개는 내가 정하고, 밝기는 카메라가 셔터로 알아서 맞춰요. 그래서 조리개를 돌리면 밝기 말고 <b>다른 것</b>이 보여요.'},
+  {q:'빛이 더 많이 들어오는 건?',c:['f/2','f/16'],a:0,why:'f값은 분수예요. f/2 = 구멍 지름이 초점거리의 1/2, f/16 = 1/16. 1/2이 훨씬 큰 구멍이죠.'},
+  {goal:'조리개를 활짝 열어서(f/2.8 이하) 뒤의 나무와 산이 <b>녹아내리게</b> 해 보세요.',hint:'슬라이더를 왼쪽 끝으로.',check:s=>s.N<=2.85,done:'주인공은 그대로 또렷한데 배경만 흐려졌죠? 이게 "얕은 심도". 셔터는 카메라가 알아서 빨라졌어요(읽기 칸 확인).'},
+  {goal:'이번엔 f/16 이상으로 조여서 앞 풀부터 먼 산까지 <b>모두 또렷하게</b>.',check:s=>s.N>=15.9},
+ ]},
+ {id:'shutter',n:4,lv:1,title:'셔터 속도',one:'짧으면 얼리고(1/1000), 길면 흐른다(1/30). 손으로 들고 찍을 땐 1/초점거리 초보다 빠르게.',steps:[
+  {set:{mode:'S',t:1/60,iso:100,show:['t','mode'],lock:['mode']},say:'오른쪽 아래 <b>빨간 공이 굴러가고</b> 있어요. 지금은 셔터가 1/60초 동안 열려서 공이 지나간 길이 줄무늬로 찍혔어요. S 모드(셔터 우선)라 밝기는 카메라가 조리개로 맞춰요.'},
+  {q:'공을 동그랗게 <b>멈춰 세우려면</b>?',c:['셔터를 길게 (1/4초)','셔터를 짧게 (1/1000초)','조리개를 연다'],a:1,why:'열려 있는 시간이 짧을수록 그동안 공이 덜 움직여요. 1/1000초면 이 공은 1픽셀도 안 움직여요.'},
+  {goal:'공을 멈춰 세우세요 (1/1000초 이하).',check:s=>s.t<=1/999},
+  {goal:'반대로, 공이 <b>길게 흐르는 줄</b>이 되게 해 보세요 (1/30초 이상). 폭포를 비단처럼 찍는 원리예요.',check:s=>s.t>=1/30.5,done:'같은 장면도 셔터 하나로 "멈춘 순간"과 "흐르는 시간"이 돼요. 더 길게 하고 싶은데 조리개를 끝까지 조여도 너무 밝다면? 빛을 줄이는 선글라스, ND 필터를 써요. 손으로 들고 1/30초 아래면 사진 전체가 흔들리기 쉬워요(삼각대).'},
+ ]},
+ {id:'iso',n:5,lv:1,title:'ISO',one:'ISO는 빛을 더 모으지 않고 키울 뿐. 올리면 밝아지고 노이즈(자글자글)도 커져요.',steps:[
+  {set:{scene:'night',mode:'M',N:2.8,t:1/250,iso:100,show:P,lock:['N','t']},say:'밤이에요. 조리개는 이미 활짝(f/2.8), 셔터는 공을 멈추려고 1/250초로 <b>고정</b>했어요. 이제 남은 손잡이는 ISO뿐.'},
+  {goal:'ISO만 올려서 적정 노출로 만들어 보세요.',hint:'ISO 두 배 = +1스톱.',check:s=>Math.abs(s.meter)<=0.6},
+  {q:'밝기는 맞췄는데 사진이 <b>자글자글</b>하죠? 왜일까요?',c:['ISO가 센서를 뜨겁게 해서','받은 빛 알갱이가 적은데 그걸 크게 키워서','렌즈가 어두워서'],a:1,why:'빛은 알갱이(광자)로 무작위로 들어와요. 적게 받으면 칸마다 들쭉날쭉이 커요. ISO는 그 들쭉날쭉까지 같이 키워요. 빛을 더 모으는 것(조리개, 셔터)만이 진짜로 깨끗해져요.'},
+  {set:{scene:'night',mode:'M',N:2.8,t:1/250,iso:6400,show:P,lock:['N']},goal:'이번엔 삼각대가 있다고 쳐요. ISO를 <b>400 이하</b>로 내리고 셔터를 길게 해서 적정 노출을 맞춰 보세요.',check:s=>s.iso<=400&&Math.abs(s.meter)<=0.6,done:'깨끗해졌죠? 대신 공은 흐르는 줄이 됐어요. 노이즈와 흔들림 사이에서 고르는 것, 이게 다음 레슨의 노출 삼각형이에요.'},
+ ]},
+ {id:'triangle',n:6,lv:2,title:'노출 삼각형',one:'같은 밝기를 만드는 조합은 많다. 하나 올리면 하나 내려서 갚기. 조리개→심도, 셔터→움직임, ISO→노이즈.',steps:[
+  {set:{mode:'M',N:8,t:1/250,iso:100,show:P},say:'밝기를 바꾸는 손잡이 셋에는 <b>부작용</b>이 하나씩 있어요. 조리개 → 배경 흐림, 셔터 → 움직임, ISO → 노이즈. 노출 삼각형은 "뭘 감수할까"의 선택이에요.'},
+  {q:'f/8 → f/2.8로 열면 몇 스톱 밝아질까요?',c:['1스톱','2스톱','3스톱','5.2스톱'],a:2,why:'8 → 5.6 → 4 → 2.8, 세 칸. 빛은 2×2×2 = 8배예요. f값을 빼는 게 아니라 칸을 세요.'},
+  {goal:'세 가지를 한 번에: <b>공 멈춤</b>(1/1000초 이하) + <b>배경 흐림</b>(f/2.8 이하) + <b>적정 노출</b>.',hint:'조리개 +3스톱 열었으면 어딘가에서 −3스톱 갚아야 해요. 맑은 낮엔 빛이 넘치니 ISO는 100 그대로.',check:s=>s.t<=1/999&&s.N<=2.85&&Math.abs(s.meter)<=0.6},
+  {key:'먼저 "이 사진에서 제일 중요한 것"을 고르고 그 손잡이부터. 배경 흐림 → 조리개, 움직임 → 셔터, 나머지를 ISO로.'},
+ ]},
+ {id:'dof',n:7,lv:2,title:'피사계 심도',one:'초점 맞는 앞뒤 두께. 조리개 열수록, 가까울수록, 망원일수록 얇아진다.',steps:[
+  {set:{mode:'A',N:1.4,focus:4,show:['N','focus','mode'],lock:['mode']},say:'f/1.4로 활짝 열었어요. 초점은 주인공. 앞의 풀과 꽃, 뒤의 나무가 둘 다 흐려요. 초점이 맞는 <b>두께</b>가 얇은 거예요.'},
+  {q:'초점을 <b>앞 풀</b>로 옮기면 주인공은?',c:['그대로 또렷','흐려진다','더 밝아진다'],a:1,why:'초점 면이 앞으로 오면 주인공은 그 두께 밖으로 벗어나요. 인물 사진에서 초점이 귀나 코끝에 가서 눈이 흐려지는 실수가 이거예요.'},
+  {goal:'초점을 <b>앞 풀</b>로 옮겨 보세요. 꽃만 또렷해져요.',check:s=>s.focus===1.4},
+  {goal:'초점은 앞 풀 그대로 두고, 조리개만으로 <b>주인공도 꽤 또렷하게</b> 만들어 보세요.',hint:'두께를 키우려면 조여요(f값 크게).',check:s=>s.focus===1.4&&s.N>=11,done:'조이면 두께가 두꺼워져 앞뒤가 함께 들어와요. 풍경 사진이 f/8~f/11을 쓰는 이유.'},
+ ]},
+ {id:'meter',n:8,lv:2,title:'측광과 노출 보정',one:'카메라는 세상을 중간 회색으로 맞추려 한다. 하얀 건 더하고(+), 까만 건 빼고(−).',steps:[
+  {set:{scene:'snow',mode:'P',ec:0,show:['mode','ec'],lock:['mode']},say:'눈밭이에요. 카메라에 맡기는 <b>P(자동) 모드</b>로 찍었어요. 눈이 어떻게 보이나요?'},
+  {q:'눈이 칙칙한 회색으로 나온 이유는?',c:['카메라 고장','카메라는 장면 평균을 "중간 회색"으로 맞추려 해서','눈은 원래 회색'],a:1,why:'측광은 "평균 밝기 = 18% 회색"을 목표로 해요. 하얀 장면을 보고 "너무 밝다"고 판단해 어둡게 찍은 거예요.'},
+  {goal:'노출 보정을 + 쪽으로 올려서 <b>눈을 하얗게</b> (하지만 하이라이트 잘림 3% 이하로).',check:s=>s.snow>=0.78&&s.hist.hi<=0.03,hint:'+1 ~ +2 사이를 찾아 보세요.'},
+  {key:'하얀 건 더하고, 까만 건 빼고. 눈·흰 벽·모래사장 → +, 검은 고양이·밤 무대 → −.'},
+ ]},
+ {id:'histogram',n:9,lv:2,title:'히스토그램',one:'가로 = 밝기(왼쪽 검정, 오른쪽 흰색), 세로 = 픽셀 수. 오른쪽 벽에 붙으면 하이라이트가 잘린 것.',steps:[
+  {set:{scene:'day',mode:'M',N:5.6,t:1/60,iso:200,show:P},say:'사진 아래 그래프가 <b>히스토그램</b>이에요. 왼쪽 끝은 검정, 오른쪽 끝은 흰색. 산이 높을수록 그 밝기의 픽셀이 많아요. 지금 오른쪽 끝에 빨간 선이 보이죠? 하얗게 잘린 픽셀이 있다는 뜻이에요.'},
+  {q:'히스토그램이 오른쪽 벽에 붙어 솟아 있으면?',c:['아주 잘 찍은 사진','하이라이트가 255로 꽉 차 디테일이 사라짐','노이즈가 많음'],a:1,why:'255는 "이보다 밝을 수 없음". 하늘의 구름 결이 그냥 흰 덩어리가 돼요. 보정으로도 못 되살려요(JPEG라면).'},
+  {goal:'잘림을 <b>0.5% 이하</b>로 줄이되, 너무 어둡지는 않게 (노출계 −1 이상). 오른쪽 벽에 닿기 직전까지.',hint:'이걸 "ETTR, 오른쪽으로 노출"이라 불러요. 밝게 찍을수록 노이즈가 적거든요.',check:s=>s.hist.hi<=0.005&&s.meter>=-1},
+ ]},
+ {id:'dr',n:10,lv:3,title:'동적 범위',one:'장면의 밝기 차이가 카메라 그릇보다 크면 한쪽을 포기. 하이라이트를 지키고 어두운 곳은 RAW 보정으로.',steps:[
+  {set:{scene:'backlit',mode:'M',N:5.6,t:1/250,iso:100,show:P},say:'해가 주인공 뒤에 있어요. 하늘은 엄청 밝고 주인공 쪽은 그늘이에요.'},
+  {q:'노출 하나로 <b>하늘 색</b>과 <b>얼굴</b>을 둘 다 살릴 수 있을까요?',c:['네, 적정 노출이면 된다','아니요, 밝기 차이가 카메라가 담는 폭보다 크다'],a:1,why:'하늘과 얼굴은 6스톱 가까이 차이 나요. 한 장의 JPEG가 편하게 담는 폭을 넘어요. 한쪽을 고르거나, 빛을 더하거나(플래시, 반사판), RAW로 찍어 나중에 끌어올려요.'},
+  {goal:'먼저 <b>얼굴</b>이 보이게 밝혀 보세요 (얼굴 밝기 40% 이상). 하늘은 어떻게 되나요?',check:s=>s.face>=0.4,done:'얼굴은 보이지만 하늘이 하얗게 날아갔어요(빨간 잘림 표시).'},
+  {goal:'이번엔 <b>하늘을 지키세요</b> (잘림 1% 이하). 얼굴은 어둡게 남아요.',check:s=>s.hist.hi<=0.01,done:'디지털에선 이쪽이 보통 정답이에요. 잘린 하늘은 끝이지만, 어두운 얼굴은 RAW로 찍었다면 보정에서 섀도를 올려 살릴 수 있어요. → 보정 실험실 레슨 3'},
+ ]},
+ {id:'focal',n:11,lv:3,title:'초점거리',one:'mm가 클수록 좁게, 크게. "망원 압축"은 렌즈가 아니라 멀리서 찍어서 생긴다.',steps:[
+  {set:{view:'focal',focal:24},say:'광각 24mm예요. 주인공 뒤 40m에 집이 있어요. 지금부터 초점거리를 바꾸면서, <b>주인공 크기가 같도록 뒤로 물러나며</b> 찍을게요(자동으로).'},
+  {q:'200mm로 바꾸고 뒤로 물러나 주인공 크기를 같게 하면, 뒤의 집은?',c:['그대로','훨씬 커 보인다','작아진다'],a:1,why:'멀리 물러나면 주인공까지 거리와 집까지 거리의 비율이 1에 가까워져요. 그래서 둘의 크기 차이가 줄어 배경이 "다가온" 듯 보여요. 이게 압축.'},
+  {goal:'초점거리를 <b>135mm 이상</b>으로 올려서 집이 주인공 뒤로 크게 다가오게 해 보세요.',check:s=>s.focal>=135},
+  {key:'광각: 가까이 가서 넓게, 원근 과장. 망원: 멀리서 좁게, 배경이 다가옴. 인물은 85mm 근처가 얼굴이 자연스러워요.'},
+ ]},
+ {id:'light',n:12,lv:2,title:'빛의 방향과 질',one:'방향은 입체감(측광이 가장 입체적), 광원 크기는 그림자 부드러움(클수록 순함).',steps:[
+  {set:{view:'light',ang:0,size:.1},say:'공 하나와 빛 하나. 지금은 빛이 <b>카메라 쪽에서 정면으로</b>(순광) 비춰요. 평평해 보이죠?'},
+  {goal:'빛 방향을 옆(70°~110°)으로 돌려 <b>입체감</b>을 살려 보세요.',check:s=>s.ang>=70&&s.ang<=110},
+  {q:'광원을 <b>크게</b>(흐린 하늘, 큰 창문) 하면 그림자 경계는?',c:['더 날카로워진다','부드럽게 번진다','그림자가 사라진다'],a:1,why:'큰 광원은 여러 방향에서 빛이 와서, 그림자 가장자리가 조금씩 가려지며 번져요. 한낮 해는 작아서 그림자가 칼 같고, 흐린 날은 하늘 전체가 광원이라 순해요.'},
+  {goal:'광원을 70% 이상 키워서 <b>부드러운 빛</b>을 만들어 보세요.',check:s=>s.size>=.7},
+  {goal:'마지막으로 빛을 뒤로(150° 이상) 보내 <b>역광</b>: 테두리가 빛나는 걸 보세요.',check:s=>s.ang>=150},
+ ]},
+ {id:'comp',n:13,lv:1,title:'구도',one:'삼분할: 화면을 3×3으로 나눈 선의 교차점에 주인공. 정중앙보다 덜 심심해요.',steps:[
+  {set:{view:'comp',crop:[27,38]},say:'흰 틀이 최종 사진이에요. 지금은 주인공 얼굴이 <b>정중앙</b>. 안정적이지만 조금 심심하죠.'},
+  {goal:'틀을 끌어서 주인공 얼굴을 <b>삼분할 교차점</b>(선 두 개가 만나는 네 점 중 하나)에 놓아 보세요.',check:s=>s.third<=10,hint:'틀을 왼쪽으로 옮기면 주인공이 오른쪽 세로선 쪽으로 가요.'},
+  {q:'주인공이 오른쪽을 보고 있다면, 빈 공간은 어느 쪽에 두는 게 자연스러울까요?',c:['보는 쪽(오른쪽)','등 뒤(왼쪽)'],a:0,why:'"시선 공간". 보는 쪽, 달리는 쪽에 여백이 있어야 답답하지 않아요. 등 뒤에 여백을 두면 일부러 긴장감을 줄 때.'},
+  {key:'주인공 정하기 → 교차점에 놓기 → 보는 쪽에 여백 → 상관없는 건 빼기. 수평선은 가운데보다 위나 아래 1/3에.'},
+ ]},
+];
+let engine=null;
+engine=PL.engine({lsKey:'photo-shoot-v1',lessons:LESSONS,lab,welcomeTitle:'가상 카메라',welcome:'왼쪽(휴대폰은 위) 사진은 진짜 카메라처럼 계산해서 그려요. 조리개, 셔터, ISO를 바꾸면 밝기·흐림·노이즈가 그대로 바뀌어요. 레슨마다 <b>먼저 예측</b>하고, 직접 맞춰 봐요.',
+  onRender(){ lastCtl='x'; soon(); }});
+soon();
+addEventListener('resize',()=>soon());
+})();
+</script>
+</body>
+</html>
