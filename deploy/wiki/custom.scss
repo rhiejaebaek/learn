@@ -1,59 +1,94 @@
 @use "./base.scss";
 
-// learn 사이버펑크 터미널 스타일
+// learn 위키: 허브·연습 페이지(assets/calm.css)와 같은 차분한 스타일.
+// 색은 quartz.config.ts 의 lightMode/darkMode, 글꼴 파일은 deploy/build.sh 가 넣어요.
+
 body {
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
-    radial-gradient(circle at 20% 0%, rgba(255, 43, 214, 0.07), transparent 45%),
-    var(--light);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+.page article p,
+.page article li {
+  line-height: 1.75;
 }
 .page-title a {
-  color: var(--tertiary) !important;
-  text-shadow: 0 0 16px rgba(255, 43, 214, 0.5);
-  font-weight: 800;
+  color: var(--dark) !important;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 h1.article-title,
 article h1 {
-  color: #00e5ff;
-  text-shadow: 0 0 18px rgba(0, 229, 255, 0.4);
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--dark);
+}
+article h2,
+article h3 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--dark);
 }
 article h2 {
-  color: var(--tertiary);
   border-bottom: 1px solid var(--lightgray);
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.3rem;
 }
+// 외울 규칙 같은 인용 상자
 article blockquote {
-  border-left: 3px solid #ffb020;
-  background: rgba(255, 176, 32, 0.06);
-  border-radius: 0 8px 8px 0;
-  padding: 0.4rem 1rem;
+  border-left: 0;
+  margin-left: 0;
+  background: var(--highlight);
+  border-radius: 12px;
+  padding: 0.6rem 1.1rem;
 }
 article blockquote strong {
-  color: #ffb020;
+  color: var(--secondary);
 }
 article strong {
-  color: #b6ff3b;
+  color: var(--dark);
+  font-weight: 700;
 }
 a.internal {
-  background: rgba(0, 229, 255, 0.07);
-  border-radius: 4px;
+  background: transparent;
+  color: var(--secondary);
+  border-bottom: 1px solid color-mix(in srgb, var(--secondary) 35%, transparent);
+  border-radius: 0;
+  padding: 0;
+}
+a.internal:hover {
+  border-bottom-color: var(--secondary);
 }
 a.internal.broken {
   color: var(--gray);
-  opacity: 0.7;
+  border-bottom-style: dashed;
+  opacity: 0.8;
 }
 code {
-  color: #00e5ff;
+  border-radius: 6px;
+}
+p > code,
+li > code,
+td > code {
+  color: var(--dark);
+  background: color-mix(in srgb, var(--lightgray) 60%, transparent);
+  padding: 0.1rem 0.35rem;
+  font-size: 0.88em;
+}
+pre {
+  border-radius: 12px;
+  border-color: var(--lightgray);
 }
 table th {
-  color: var(--tertiary);
+  color: var(--dark);
 }
+// "내가 틀렸던 생각"의 날짜
 small {
   color: var(--gray);
-  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
 }
 .graph > .graph-outer {
   border-color: var(--lightgray);
-  background: #04060a;
+  border-radius: 12px;
+}
+.search > .search-button {
+  border-radius: 10px;
 }

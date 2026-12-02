@@ -6,108 +6,57 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>확률 실험실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../assets/calm.css">
 <style>
-/* VOICE everyday learning, loud: a hacker's lab terminal
-   IDEA a probability lab: predict first, then throw the dice a thousand times and watch reality agree (or not)
-   PICTURE live charts: dice grid, histograms with ghost theory marks, running average converging, wealth paths
-   COLOUR near-black ground, magenta (math area) lead, cyan for data, lime for success/theory, amber for "you"
-   TYPE JetBrains Mono (titles, numbers) + IBM Plex Sans KR (explanations)
-   LAYOUT concept map band on top; lab + console left, lesson/cards right; phone: map, lesson, lab, console */
-:root{color-scheme:dark;--bg:#06080c;--bg2:#0b0f16;--panel:#0d121b;--line:#1c2635;--ink:#d9e6f2;--muted:#7a8ba0;--cyan:#00e5ff;--mag:#ff2bd6;--lime:#b6ff3b;--amber:#ffb020;--red:#ff4d6d}
-*{box-sizing:border-box;min-width:0}
-html,body{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.mono,code,input,button{font-family:"JetBrains Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace}
-.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-header{padding-block:22px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#160a1c,transparent)}
+/* 확률 실험실. 공통 테마는 assets/calm.css */
+header{padding-block:24px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
-h1{margin:0;font:800 clamp(26px,4vw,40px)/1.05 "JetBrains Mono","IBM Plex Sans KR",monospace;letter-spacing:-.02em;color:var(--mag);text-shadow:0 0 18px rgba(255,43,214,.45)}
-h1 span{color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
-.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
-.sub a{color:var(--cyan)}
-#saveInfo{font-size:12px;color:var(--muted)}
-#saveInfo b{color:var(--lime)}
-#mapWrap{overflow-x:auto;margin-top:12px;padding-bottom:4px}
-#map{display:block;min-width:760px;width:100%;height:auto}
-.mnode{cursor:pointer}
-.mnode:hover rect,.mnode:focus rect{stroke:var(--ink)}
-.mnode:focus{outline:none}
-main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding-block:16px 40px}
+#saveInfo{font-size:13px;color:var(--muted)}
+#saveInfo b{color:var(--ok);font-weight:600}
+.sub a{color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding-block:20px 48px}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#side{order:-1}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
-.ph .dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#283244}
-.ph .dots i:nth-child(1){background:var(--red)}.ph .dots i:nth-child(2){background:var(--amber)}.ph .dots i:nth-child(3){background:var(--lime)}
-#labFig{background:radial-gradient(circle at 20% 0%,rgba(255,43,214,.06),transparent 50%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),var(--bg);padding:8px 0}
+#side{display:flex;flex-direction:column;gap:20px}
+.ph .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.mnode{cursor:pointer}
+.mnode:focus{outline:none}
+.mnode:hover rect,.mnode:focus rect{stroke:var(--accent)}
+#out{overflow:auto;padding:12px 14px;font:13px/1.6 var(--mono);background:var(--code-bg);color:var(--ink2)}
+#out code{background:var(--surface2)}
+
+#map{display:block;min-width:760px;width:100%;height:auto}
+#labFig{background:var(--surface);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px;padding:8px 0}
 #labSvg{display:block;width:100%;height:auto}
-#labStat{padding:8px 12px;border-top:1px solid var(--line);font:13px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
-#labStat b{color:var(--amber)}#labStat i{font-style:normal;color:var(--lime)}
-#labCtl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
-#labCtl label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex:1 1 220px}
-#labCtl input[type=range]{flex:1;accent-color:var(--mag);min-height:32px}
-#labCtl output{font:700 13px "JetBrains Mono",monospace;color:var(--ink);min-width:58px;text-align:right}
-.btn{padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font-size:13px;min-height:40px}
-.btn:hover{border-color:var(--cyan);color:var(--cyan)}
-.btn.go{background:var(--mag);border-color:var(--mag);color:#06080c;font-weight:800}
-.btn.go:hover{color:#06080c;box-shadow:0 0 16px rgba(255,43,214,.6)}
-.btn.on{border-color:var(--lime);color:var(--lime)}
-.btn[disabled]{opacity:.4;cursor:default}
-#con{margin-top:16px}
-#out{height:170px;overflow:auto;padding:10px 12px;font:13px/1.55 "JetBrains Mono","IBM Plex Sans KR",monospace;background:#04060a}
-#out .l{white-space:pre-wrap;overflow-wrap:anywhere;color:#9fb0c3}
-#out .l::before{content:"❯ ";color:var(--mag)}
-#out .l b{color:var(--lime);font-weight:600}
-#side{display:flex;flex-direction:column;gap:16px}
-.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg2)}
-.tabs button{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font:600 13px "JetBrains Mono","IBM Plex Sans KR",monospace;cursor:pointer;border-bottom:2px solid transparent;min-height:44px}
-.tabs button.on{color:var(--mag);border-bottom-color:var(--mag)}
-.pane{padding:16px}
-.lesson h2{margin:0;font:800 20px/1.25 "JetBrains Mono","IBM Plex Sans KR",monospace}
-.kicker{font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag)}
-.lv{font:800 10px "JetBrains Mono","IBM Plex Sans KR",monospace;padding:1px 6px;border-radius:4px;margin-left:6px;color:#06080c;vertical-align:2px}
-.lv1{background:var(--lime)}.lv2{background:var(--cyan)}.lv3{background:var(--mag)}
-.steps{display:flex;gap:4px;margin:10px 0 14px}
-.steps i{flex:1;height:4px;border-radius:2px;background:#1f2a3a}
-.steps i.d{background:var(--lime)}.steps i.c{background:var(--mag);box-shadow:0 0 8px var(--mag)}
-.say{font-size:16px;line-height:1.7;margin:0 0 14px}
-.say b,.why b{color:var(--lime);font-weight:600}
-.q{font-size:16px;font-weight:600;margin:0 0 10px}
-.choice{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font:15px/1.45 "IBM Plex Sans KR",sans-serif;min-height:44px}
-.choice:hover:not([disabled]){border-color:var(--mag)}
-.choice .k{font:800 12px "JetBrains Mono",monospace;color:var(--muted);margin-right:8px}
-.choice.right{border-color:var(--lime);background:rgba(182,255,59,.08)}
-.choice.wrong{border-color:var(--red);background:rgba(255,77,109,.08)}
-.choice[disabled]{cursor:default}
-.why{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--bg2);border-left:3px solid var(--lime)}
-.why.no{border-left-color:var(--red)}
+#labStat{padding:10px 14px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#labStat b{color:var(--head)}#labStat i{font-style:normal;color:var(--ok)}
+#labCtl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+#labCtl label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);flex:1 1 220px}
+#labCtl input[type=range]{flex:1;accent-color:var(--accent);min-height:32px}
+#labCtl output{font:600 13px var(--mono);color:var(--ink);min-width:58px;text-align:right}
+#con{margin-top:20px}
+#out{height:170px}
+#out .l{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2)}
+#out .l::before{content:"❯ ";color:var(--accent)}
+#out .l b{color:var(--ok);font-weight:600}
+.lv{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:3px}
+.lv1{background:var(--ok-soft);color:var(--ok)}.lv2{background:var(--accent-soft);color:var(--accent)}.lv3{background:color-mix(in srgb,var(--area-math) 14%,transparent);color:var(--area-math)}
 .numrow{display:flex;gap:8px}
-.numrow input{flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#04060a;color:var(--cyan);font-size:16px;outline:none;min-height:44px}
-.numrow input:focus{border-color:var(--mag)}
-.goal{padding:12px;border:1px dashed var(--mag);border-radius:8px;font-size:15px;margin:0 0 10px}
-.goal .tg{font:800 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag);display:block;margin-bottom:4px}
-.goal.ok{border-style:solid;border-color:var(--lime);background:rgba(182,255,59,.06)}
-.goal.ok .tg{color:var(--lime)}
-.hint{font-size:13px;color:var(--muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.key{margin-top:14px;padding:10px 12px;border:1px solid rgba(255,176,32,.4);border-radius:8px;background:rgba(255,176,32,.06);font-size:14px}
-.key small{display:block;font:800 11px "JetBrains Mono",monospace;color:var(--amber)}
-.links{margin-top:12px;font-size:13px;color:var(--muted)}
-.links a{color:var(--cyan)}
-.card{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg2);min-height:160px}
+.numrow input{flex:1;padding:11px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums;outline:none;min-height:44px}
+.numrow input:focus{border-color:var(--accent)}
+.links{margin-top:12px;font-size:14px;color:var(--muted)}
+.card{min-height:160px}
 .card .f{font-size:17px;font-weight:600}
-.card .b{margin-top:12px;font:700 17px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--lime)}
-.card .m{margin-top:6px;font-size:13px;color:var(--amber)}
-.cheat table{width:100%;border-collapse:collapse;font-size:13px}
-.cheat td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.card .b{margin-top:12px;font:600 17px var(--mono);color:var(--ink)}
+.card .m{margin-top:6px;font-size:13px;color:var(--head)}
 .cheat td:first-child{color:var(--muted);white-space:nowrap}
-.cheat .mn{font-family:"JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan)}
-.cheat .an{color:var(--amber);font-size:12px}
-.logl{list-style:none;margin:0;padding:0;font-size:13px}
-.logl li{padding:8px 0;border-bottom:1px solid var(--line)}
-.logl .x{color:var(--red)}.logl .o{color:var(--lime)}
-.s{color:var(--muted);font-size:13px}
-a{color:var(--cyan)}
+.cheat .mn{font-family:var(--mono);color:var(--accent)}
+.cheat .an{color:var(--head);font-size:12px}
+.logl{list-style:none;margin:0;padding:0;font-size:14px}
+.logl li{padding:9px 0;border-bottom:1px solid var(--line)}
+.logl .x{color:var(--bad)}.logl .o{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -115,7 +64,7 @@ a{color:var(--cyan)}
  <div class="wrap">
   <div class="top">
    <div>
-    <h1>확률<span>//</span>실험실</h1>
+    <h1>확률<span> / </span>실험실</h1>
     <p class="sub">먼저 예측 → 주사위를 천 번 던져 확인 → 외우기. <a id="hubLink" href="../../../">← 허브</a> · <a id="noteLink" href="https://github.com/rhiejaebaek/learn/blob/main/math/probability/probability.md">노트</a></p>
    </div>
    <div id="saveInfo">불러오는 중…</div>
@@ -326,8 +275,8 @@ function checkGoal(){
 function labChanged(action,extra){ record({kind:'lab',action,mode:LAB.mode,...(extra||{})}); checkGoal(); renderAll(); }
 
 // ================= 그리기: 실험 판 =================
-const C={cyan:'#00e5ff',mag:'#ff2bd6',lime:'#b6ff3b',amber:'#ffb020',red:'#ff4d6d',line:'#1c2635',muted:'#7a8ba0',ink:'#d9e6f2'};
-const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-family="JetBrains Mono, IBM Plex Sans KR, monospace" font-size="${o.fs||11}" fill="${o.c||C.muted}" text-anchor="${o.a||'middle'}" ${o.w?`font-weight="${o.w}"`:''}>${s}</text>`;
+const C={cyan:'var(--accent)',mag:'var(--area-math)',lime:'var(--ok)',amber:'var(--head)',red:'var(--bad)',line:'var(--line)',muted:'var(--muted)',ink:'var(--ink)'};
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-family="Pretendard Variable, Pretendard, sans-serif" style="font-variant-numeric:tabular-nums" font-size="${o.fs||11}" fill="${o.c||C.muted}" text-anchor="${o.a||'middle'}" ${o.w?`font-weight="${o.w}"`:''}>${s}</text>`;
 function labW(){ return Math.max(300,$('labFig').clientWidth); }
 function renderLab(){
  const W=labW(); let svg='', H=300, stat='', ctl='', name='';
@@ -336,13 +285,13 @@ function renderLab(){
   name='dice-grid · 주사위 2개';
   const cs=Math.min(52,(W-60)/6.4), ox=(W-cs*6)/2+10, oy=34; H=oy+cs*6+16;
   svg+=T(ox+cs*3,16,'첫째 주사위 →',{c:C.cyan});
-  svg+=`<text x="${ox-26}" y="${oy+cs*3}" font-family="JetBrains Mono, IBM Plex Sans KR" font-size="11" fill="${C.mag}" text-anchor="middle" transform="rotate(-90 ${ox-26} ${oy+cs*3})">둘째 주사위 →</text>`;
+  svg+=`<text x="${ox-26}" y="${oy+cs*3}" font-family="Pretendard Variable, Pretendard, sans-serif" font-size="11" fill="${C.mag}" text-anchor="middle" transform="rotate(-90 ${ox-26} ${oy+cs*3})">둘째 주사위 →</text>`;
   for(let a=1;a<=6;a++){ svg+=T(ox+(a-.5)*cs,oy-6,a,{c:C.cyan,w:700}); svg+=T(ox-10,oy+(a-.5)*cs+4,a,{c:C.mag,w:700}); }
   let inC=0,hl=0;
   for(let a=1;a<=6;a++) for(let b=1;b<=6;b++){
    const x=ox+(a-1)*cs, y=oy+(b-1)*cs, inside=!LAB.cond||PRED[LAB.cond](a,b), h=LAB.hl&&PRED[LAB.hl](a,b)&&inside, mk=LAB.marks.includes(a*10+b);
    if(inside) inC++; if(h) hl++;
-   svg+=`<g class="cell" data-c="${a*10+b}" style="cursor:pointer"><rect x="${x+2}" y="${y+2}" width="${cs-4}" height="${cs-4}" rx="6" fill="${h?'rgba(182,255,59,.22)':'#0b0f16'}" stroke="${mk?C.mag:h?C.lime:'#24324a'}" stroke-width="${mk?3:1.5}" opacity="${inside?1:.18}"/>${T(x+cs/2,y+cs/2+4,a+b,{fs:Math.max(11,cs*.3),c:h?C.lime:inside?C.ink:'#3a475b',w:700})}</g>`;
+   svg+=`<g class="cell" data-c="${a*10+b}" style="cursor:pointer"><rect x="${x+2}" y="${y+2}" width="${cs-4}" height="${cs-4}" rx="6" fill="${h?'var(--ok-soft)':'var(--surface)'}" stroke="${mk?C.mag:h?C.lime:'var(--line-strong)'}" stroke-width="${mk?3:1.5}" opacity="${inside?1:.18}"/>${T(x+cs/2,y+cs/2+4,a+b,{fs:Math.max(11,cs*.3),c:h?C.lime:inside?C.ink:'var(--line-strong)',w:700})}</g>`;
   }
   stat = LAB.hl ? `<b>${PNAME[LAB.hl]}</b> 칸: <i>${hl}</i> / ${LAB.cond?`<b>${PNAME[LAB.cond]}</b>로 좁힌 판 ${inC}칸`:'전체 36칸'} → ${hl}/${inC}${hl?` ≈ ${fmt(hl/inC,3)}`:''}` : (LAB.cond?`<b>${PNAME[LAB.cond]}</b>로 좁힌 판: ${inC}칸`:'칸을 누르면 표시돼요. 칸 안의 숫자 = 두 눈의 합');
   if (LAB.marks.length) stat+=` · 내가 누른 칸 ${LAB.marks.length}개`;
@@ -380,7 +329,7 @@ function renderLab(){
   for(let i=0;i<1000;i++){
    const sick=i<S, pos=sick?i<TP:(i-S)<FP, p=perm[i], x=12+(p%cols+.5)*gap, y=oy+(Math.floor(p/cols)+.5)*gap;
    const show=LAB.reveal, faded=LAB.filter&&show&&!pos;
-   svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${sick?C.red:'#2a3850'}" ${show&&pos?`stroke="${C.cyan}" stroke-width="1.6"`:''} opacity="${faded?.07:1}"/>`;
+   svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${sick?C.red:'var(--line-strong)'}" ${show&&pos?`stroke="${C.cyan}" stroke-width="1.6"`:''} opacity="${faded?.07:1}"/>`;
   }
   stat = LAB.reveal ? `양성 <b>${TP+FP}</b>명 = 진짜 병 <i>${TP}</i> + 가짜 양성 ${FP} → 양성일 때 진짜 병일 확률 <b>${fmt(TP/(TP+FP||1)*100,1)}%</b>` : `빨간 점 = 병 있는 사람 <b>${S}</b>명 / 1000명. 검사 결과는 아직 안 보여요.`;
   ctl=`<label>바탕 비율 <input type="range" min=".1" max="30" step=".1" value="${LAB.prior}" data-act="prior"><output>${fmt(LAB.prior,1)}%</output></label>
@@ -393,7 +342,7 @@ function renderLab(){
   const N=50, pad=46, top=14, ch=230; H=top+ch+30;
   const rnd=mulberry(LAB.seed), B=[]; for(let p=0;p<12;p++){ let w=0; const a=[0]; for(let t=0;t<N;t++){ w+=rnd()<.5?1100:-900; a.push(w); } B.push(a); }
   const all=B.flat().concat([N*100]), lo=Math.min(0,...all), hi=Math.max(...all), yy=v=>top+ch-(v-lo)/(hi-lo)*ch, xx=t=>pad+t/N*(W-pad-12);
-  svg+=`<rect x="${pad}" y="${top}" width="${W-pad-12}" height="${ch}" fill="none" stroke="${C.line}"/><line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="#3a475b" stroke-dasharray="3 4"/>`;
+  svg+=`<rect x="${pad}" y="${top}" width="${W-pad-12}" height="${ch}" fill="none" stroke="${C.line}"/><line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--line-strong)" stroke-dasharray="3 4"/>`;
   svg+=T(pad-4,yy(hi)+8,won(hi),{a:'end',fs:10})+T(pad-4,yy(0)+4,'0',{a:'end',fs:10})+T(pad-4,yy(lo),won(lo),{a:'end',fs:10});
   svg+=T(pad,top+ch+18,'0번',{a:'start',fs:10})+T(W-12,top+ch+18,'50번',{a:'end',fs:10});
   if (LAB.reveal){
@@ -424,8 +373,8 @@ function renderLab(){
   const fin=paths.map(a=>a[N]).sort((x,y)=>x-y), med=(fin[14]+fin[15])/2, hiL=Math.max(2,...fin.map(v=>Math.ceil(v))), loL=-6;
   const yy=v=>top+ch-(v-loL)/(hiL-loL)*ch, xx=t=>pad+t/N*(W-pad-12);
   svg+=`<rect x="${pad}" y="${top}" width="${W-pad-12}" height="${ch}" fill="none" stroke="${C.line}"/>`;
-  for(let e=loL;e<=hiL;e+=2) svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(e)}" y2="${yy(e)}" stroke="#141c28"/>`+T(pad-4,yy(e)+4,e>=0?fmt(10**e)+'배':`1/10${'⁰¹²³⁴⁵⁶'[-e]}`,{a:'end',fs:9});
-  svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="#3a475b" stroke-dasharray="3 4"/>`;
+  for(let e=loL;e<=hiL;e+=2) svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(e)}" y2="${yy(e)}" stroke="var(--line)"/>`+T(pad-4,yy(e)+4,e>=0?fmt(10**e)+'배':`1/10${'⁰¹²³⁴⁵⁶'[-e]}`,{a:'end',fs:9});
+  svg+=`<line x1="${pad}" x2="${W-12}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--line-strong)" stroke-dasharray="3 4"/>`;
   paths.forEach(a=>svg+=`<polyline fill="none" stroke="${C.amber}" stroke-width="1.1" opacity=".5" points="${a.map((v,t)=>`${xx(t).toFixed(1)},${yy(v).toFixed(1)}`).join(' ')}"/>`);
   svg+=T(pad,top+ch+18,'0판',{a:'start',fs:10})+T(W-12,top+ch+18,'100판',{a:'end',fs:10});
   const broke=fin.filter(v=>v<-2).length;
@@ -467,16 +416,16 @@ function renderMap(){
  if (narrow){
   const W=$('mapWrap').clientWidth, bw=(W-10)/2, rh=40, H=rh*5+26; let g='';
   LESSONS.forEach((l,i)=>{ const x=(i%2)*(bw+10), y=Math.floor(i/2)*rh+4, cur=L.id===l.id, done=progress[l.id]?.done, c=LVC[l.lv];
-   g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x+1}" y="${y}" width="${bw-2}" height="32" rx="16" fill="${cur?c:done?'rgba(182,255,59,.12)':'#0b0f16'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x+bw/2,y+20,`${l.n}. ${esc(l.title)}${done?' ✓':''}`,{fs:12,c:cur?'#06080c':C.ink,w:700})}</g>`; });
+   g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x+1}" y="${y}" width="${bw-2}" height="32" rx="16" fill="${cur?c:done?'var(--ok-soft)':'var(--surface)'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x+bw/2,y+20,`${l.n}. ${esc(l.title)}${done?' ✓':''}`,{fs:12,c:cur?'var(--surface)':C.ink,w:700})}</g>`; });
   g+=[1,2,3].map((v,i)=>`<circle cx="${8+i*70}" cy="${H-8}" r="5" fill="${LVC[v]}"/>`+T(18+i*70,H-4,LVN[v],{a:'start',fs:11})).join('');
   $('map').setAttribute('viewBox',`0 0 ${W} ${H}`); $('map').innerHTML=g; bindMap(); return;
  }
  const W=Math.max(760,$('mapWrap').clientWidth), cw=(W-40)/6, rh=46, H=rh*3+30, bw=Math.min(132,cw-14);
  const px=id=>20+POS[id][0]*cw+cw/2, py=id=>14+POS[id][1]*rh+rh/2;
  let g='';
- for (const id in PRE) PRE[id].forEach(p=>{ const x1=px(p)+bw/2, y1=py(p), x2=px(id)-bw/2, y2=py(id), mx=(x1+x2)/2; g+=`<path d="M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="#2a3850" stroke-width="1.6"/>`; });
+ for (const id in PRE) PRE[id].forEach(p=>{ const x1=px(p)+bw/2, y1=py(p), x2=px(id)-bw/2, y2=py(id), mx=(x1+x2)/2; g+=`<path d="M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="var(--line-strong)" stroke-width="1.6"/>`; });
  LESSONS.forEach(l=>{ const x=px(l.id), y=py(l.id), cur=L.id===l.id, done=progress[l.id]?.done, c=LVC[l.lv];
-  g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x-bw/2}" y="${y-15}" width="${bw}" height="30" rx="15" fill="${cur?c:done?'rgba(182,255,59,.12)':'#0b0f16'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x,y+4,`${l.n}. ${esc(l.title.length>9?l.title.slice(0,8)+'…':l.title)}${done?' ✓':''}`,{fs:12,c:cur?'#06080c':C.ink,w:700})}</g>`; });
+  g+=`<g class="mnode" data-id="${l.id}" tabindex="0" role="button" aria-label="레슨 ${l.n} ${esc(l.title)}"><rect x="${x-bw/2}" y="${y-15}" width="${bw}" height="30" rx="15" fill="${cur?c:done?'var(--ok-soft)':'var(--surface)'}" stroke="${c}" stroke-width="${cur?2.5:1.5}"/>${T(x,y+4,`${l.n}. ${esc(l.title.length>9?l.title.slice(0,8)+'…':l.title)}${done?' ✓':''}`,{fs:12,c:cur?'var(--surface)':C.ink,w:700})}</g>`; });
  g+=[1,2,3].map((v,i)=>`<circle cx="${W-200+i*66}" cy="${H-8}" r="5" fill="${LVC[v]}"/>`+T(W-190+i*66,H-4,LVN[v],{a:'start',fs:11})).join('');
  $('map').setAttribute('viewBox',`0 0 ${W} ${H}`); $('map').innerHTML=g; bindMap();
 }
@@ -487,15 +436,15 @@ const plain=h=>String(h||'').replace(/<[^>]+>/g,'');
 function lessonHTML(){
  if (!L.id){
   const next=LESSONS.find(l=>!progress[l.id]?.done)||LESSONS[0];
-  return `<div class="lesson"><div class="kicker">// 확률 실험실</div><h2>어디서든 시작해요</h2><p class="say">위 지도에서 아무 레슨이나 눌러요. <b>기초</b>(연두) → <b>중급</b>(파랑) → <b>심화</b>(분홍) 순서지만, 아는 건 건너뛰어도 돼요. 모든 레슨은 <b>먼저 예측 → 실험으로 확인</b>.</p>
+  return `<div class="lesson"><div class="kicker">확률 실험실</div><h2>어디서든 시작해요</h2><p class="say">위 지도에서 아무 레슨이나 눌러요. <b>기초</b>(초록) → <b>중급</b>(파랑) → <b>심화</b>(분홍) 순서지만, 아는 건 건너뛰어도 돼요. 모든 레슨은 <b>먼저 예측 → 실험으로 확인</b>.</p>
   <div class="row"><button class="btn go" data-go="${next.id}">레슨 ${next.n}: ${esc(next.title)} 시작 ▸</button></div>
   <p class="s" style="margin-top:14px">왼쪽(모바일은 아래) 실험 판은 언제든 직접 만져 봐도 돼요.</p></div>`;
  }
  const les=LES(L.id), st=les.steps[L.step];
- let h=`<div class="lesson"><div class="kicker">// 레슨 ${les.n} / ${LESSONS.length}<span class="lv lv${les.lv}">${LVN[les.lv]}</span></div><h2>${esc(les.title)}</h2><div class="steps">${les.steps.map((_,i)=>`<i class="${i<L.step?'d':i===L.step?'c':''}"></i>`).join('')}</div>`;
+ let h=`<div class="lesson"><div class="kicker">레슨 ${les.n} / ${LESSONS.length}<span class="lv lv${les.lv}">${LVN[les.lv]}</span></div><h2>${esc(les.title)}</h2><div class="steps">${les.steps.map((_,i)=>`<i class="${i<L.step?'d':i===L.step?'c':''}"></i>`).join('')}</div>`;
  if (!st){
   const nx=LESSONS[LESSONS.indexOf(les)+1];
-  h+=`<p class="say"><b>레슨 완료 ✓</b></p><div class="key"><small>// 외우기</small>${esc(les.key)}</div>`;
+  h+=`<p class="say"><b>레슨 완료 ✓</b></p><div class="key"><small>외우기</small>${esc(les.key)}</div>`;
   h+=`<div class="row">${nx?`<button class="btn go" data-go="${nx.id}">다음: ${esc(nx.title)} ▸</button>`:''}<button class="btn" data-go="${les.id}">다시 하기</button></div>`;
  } else if (st.say){
   h+=`<p class="say">${st.say}</p><div class="row"><button class="btn go" data-next>다음 ▸</button></div>`;
@@ -508,7 +457,7 @@ function lessonHTML(){
   if (L.answered){ h+=`<div class="why ${L.answered.ok?'':'no'}">${L.answered.ok?'<b>맞아요.</b> ':`<b style="color:var(--red)">정답은 ${fmt(st.ans,3)}.</b> `}${st.why}</div><div class="row">${st.run?`<button class="btn ${L.ran?'':'go'}" data-run ${L.ran?'disabled':''}>▶ 실험으로 확인</button>`:''}<button class="btn ${st.run&&!L.ran?'':'go'}" data-next>다음 ▸</button></div>`; }
  } else if (st.goal){
   const ok=L.answered==='ok';
-  h+=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'// 달성 ✓':'// 직접 해 보기'}</span>${st.goal}</div><p class="hint">힌트: ${esc(st.hint)}</p><div class="row">${ok?'<button class="btn go" data-next>다음 ▸</button>':'<button class="btn" data-skip>건너뛰기</button>'}</div>`;
+  h+=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'달성 ✓':'직접 해 보기'}</span>${st.goal}</div><p class="hint">힌트: ${esc(st.hint)}</p><div class="row">${ok?'<button class="btn go" data-next>다음 ▸</button>':'<button class="btn" data-skip>건너뛰기</button>'}</div>`;
  }
  h+=`<div class="links">노트: ${note(les.note,les.noteDir)}${XLINK[les.id].length?` · 연결: ${XLINK[les.id].map(([n,d])=>note(n,d)).join(', ')}`:''}</div></div>`;
  return h;
@@ -534,7 +483,7 @@ function pickCard(){ const sc=c=>(cardStat[c.id]?.box||0)*10+Math.random()*3; re
 function cardHTML(){
  if (!cardCur) cardCur=pickCard().id;
  const c=CARDS.find(x=>x.id===cardCur), st=cardStat[c.id]||{box:0}, learned=CARDS.filter(x=>(cardStat[x.id]?.box||0)>=2).length;
- return `<p class="s mono">외운 카드 ${learned} / ${CARDS.length} · 이 카드 상자 ${st.box}</p><div class="card"><div class="f">${esc(c.f)}</div>${cardFlip?`<div class="b">${esc(c.b)}</div><div class="m">외우기: ${esc(c.m)}</div>`:''}</div>
+ return `<p class="s">외운 카드 ${learned} / ${CARDS.length} · 이 카드 상자 ${st.box}</p><div class="card"><div class="f">${esc(c.f)}</div>${cardFlip?`<div class="b">${esc(c.b)}</div><div class="m">외우기: ${esc(c.m)}</div>`:''}</div>
   <div class="row">${cardFlip?`<button class="btn go" data-card="1">알았다</button><button class="btn" data-card="0">몰랐다</button>`:`<button class="btn go" data-flip>뒤집기</button>`}</div><p class="hint">머릿속으로 답을 말해 보고 뒤집어요. 모르는 카드가 더 자주 나와요.</p>`;
 }
 function cheatHTML(){
@@ -544,7 +493,7 @@ function cheatHTML(){
 function logHTML(){
  const bad=events.filter(e=>(e.kind==='predict'||e.kind==='num')&&!e.correct).slice(-12).reverse();
  const tot=events.filter(e=>e.kind==='predict'||e.kind==='num'), ok=tot.filter(e=>e.correct).length;
- return `<p class="s mono">예측 ${tot.length}번 · 맞힘 ${ok}번</p><p class="say" style="font-size:14px">틀린 예측은 노트의 "내가 틀렸던 생각"으로 옮겨요. 아래 버튼으로 기록을 복사해서 Claude에게 붙여 넣어도 돼요.</p>
+ return `<p class="s">예측 ${tot.length}번 · 맞힘 ${ok}번</p><p class="say" style="font-size:14px">틀린 예측은 노트의 "내가 틀렸던 생각"으로 옮겨요. 아래 버튼으로 기록을 복사해서 Claude에게 붙여 넣어도 돼요.</p>
  <ul class="logl">${bad.length?bad.map(e=>`<li><span class="x">✗</span> ${esc(e.q)}<br><span class="s">내 답: ${esc(e.chose??e.input)} · 정답: ${esc(typeof e.answer==='number'?fmt(e.answer,3):e.answer)} · ${new Date(e.at).toLocaleString('ko-KR')}</span></li>`).join(''):'<li class="s">아직 틀린 예측이 없어요.</li>'}</ul>
  <div class="row"><button class="btn go" data-copy>기록 복사 (JSON)</button><span class="hint" id="copyMsg"></span></div>`;
 }

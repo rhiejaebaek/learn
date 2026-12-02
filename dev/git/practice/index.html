@@ -6,114 +6,65 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>커밋 그래프 놀이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../assets/calm.css">
 <style>
-/* VOICE everyday learning, loud: a hacker's terminal
-   IDEA a neon circuit board: commits are solder points, branches are glowing tags you move around
-   PICTURE the live commit graph, labels slide when pointers move
-   COLOUR near-black ground, cyan lead, magenta support, lime for success, amber for HEAD
-   TYPE JetBrains Mono (commands, titles) + IBM Plex Sans KR (explanations)
-   LAYOUT concept map band on top; graph + terminal left, lesson/cards right; phone stacks map, lesson, graph, terminal */
-:root{color-scheme:dark;--bg:#06080c;--bg2:#0b0f16;--panel:#0d121b;--line:#1c2635;--ink:#d9e6f2;--muted:#7a8ba0;--cyan:#00e5ff;--mag:#ff2bd6;--lime:#b6ff3b;--amber:#ffb020;--red:#ff4d6d;--violet:#9d7bff}
-*{box-sizing:border-box;min-width:0}
-html,body{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.mono,code,kbd,input,button{font-family:"JetBrains Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace}
-.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-header{padding-block:22px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0a1220,transparent)}
+/* git 회로도: 커밋 그래프 놀이터. 공통 테마는 assets/calm.css */
+header{padding-block:24px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
-h1{margin:0;font:800 clamp(26px,4vw,40px)/1.05 "JetBrains Mono","IBM Plex Sans KR",monospace;letter-spacing:-.02em;color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
-h1 span{color:var(--mag);text-shadow:0 0 18px rgba(255,43,214,.45)}
-.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
-#saveInfo{font-size:12px;color:var(--muted)}
-#saveInfo b{color:var(--lime)}
-.rule{margin:14px 0 0;padding:10px 14px;border:1px solid rgba(255,176,32,.4);border-radius:8px;background:rgba(255,176,32,.06);font-size:14px}
-.rule b{color:var(--amber)}
-#mapWrap{overflow-x:auto;margin-top:12px;padding-bottom:4px}
-#map{display:block;min-width:820px;width:100%;height:auto}
-.mnode{cursor:pointer}
-.mnode:hover rect{stroke:var(--cyan)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding-block:16px 40px}
+#saveInfo{font-size:13px;color:var(--muted)}
+#saveInfo b{color:var(--ok);font-weight:600}
+.sub a{color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding-block:20px 48px}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#side{order:-1}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
-.ph .dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#283244}
-.ph .dots i:nth-child(1){background:var(--red)}.ph .dots i:nth-child(2){background:var(--amber)}.ph .dots i:nth-child(3){background:var(--lime)}
-#gwrap{position:relative;overflow:auto;height:min(52vh,460px);min-height:300px;background:radial-gradient(circle at 20% 0%,rgba(0,229,255,.06),transparent 50%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),var(--bg)}
+#side{display:flex;flex-direction:column;gap:20px}
+.ph .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.mnode{cursor:pointer}
+.mnode:focus{outline:none}
+.mnode:hover rect,.mnode:focus rect{stroke:var(--accent)}
+#out{overflow:auto;padding:12px 14px;font:13px/1.6 var(--mono);background:var(--code-bg);color:var(--ink2)}
+#out code{background:var(--surface2)}
+
+.rule{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--accent-soft);font-size:15px;line-height:1.6}
+.rule b{color:var(--ink);font-weight:700}
+#map{display:block;min-width:820px;width:100%;height:auto}
+#gwrap{position:relative;overflow:auto;height:min(52vh,460px);min-height:300px;background:var(--surface);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
 #gstage{position:relative}
 #gsvg{position:absolute;left:0;top:0}
-.tag{position:absolute;transform:translateX(-50%);padding:1px 8px;border-radius:4px;font:700 12px/18px "JetBrains Mono","IBM Plex Sans KR",monospace;color:#04070b;white-space:nowrap;transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1);box-shadow:0 0 12px currentColor}
-.tag.cur{outline:2px solid var(--amber);outline-offset:2px}
-.headtag{position:absolute;padding:1px 6px;border-radius:4px;font:800 11px/18px "JetBrains Mono","IBM Plex Sans KR",monospace;color:#04070b;background:var(--amber);box-shadow:0 0 14px rgba(255,176,32,.7);white-space:nowrap;transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1)}
-@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.tag{position:absolute;transform:translateX(-50%);padding:1px 8px;border-radius:6px;font:600 12px/20px var(--mono);color:var(--on-lane);white-space:nowrap;transition:left .45s cubic-bezier(.3,1.2,.5,1),top .45s cubic-bezier(.3,1.2,.5,1)}
+.tag.cur{outline:2px solid var(--head);outline-offset:2px}
+.headtag{position:absolute;padding:1px 7px;border-radius:6px;font:600 11px/20px var(--mono);color:var(--on-lane);background:var(--head);white-space:nowrap;transition:left .45s cubic-bezier(.3,1.2,.5,1),top .45s cubic-bezier(.3,1.2,.5,1)}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 .node circle{transform-box:fill-box;transform-origin:center}
-.node.pop circle{animation:pop .45s ease-out}
+.node.pop circle{animation:pop .4s ease-out}
 .node{cursor:pointer}
-#gstatus{padding:8px 12px;border-top:1px solid var(--line);font:12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted)}
-#gstatus b{color:var(--amber)}
-.tools{display:flex;gap:6px;flex-wrap:wrap}
-.btn{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font-size:12px;min-height:32px}
-.btn:hover{border-color:var(--cyan);color:var(--cyan)}
-.btn.go{background:var(--cyan);border-color:var(--cyan);color:#04070b;font-weight:800}
-.btn.go:hover{color:#04070b;box-shadow:0 0 16px rgba(0,229,255,.6)}
-#term{margin-top:16px}
-#out{height:230px;overflow:auto;padding:10px 12px;font:13px/1.55 "JetBrains Mono","IBM Plex Sans KR",monospace;background:#04060a}
+#gstatus{padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+#gstatus b{color:var(--head)}
+#term{margin-top:20px}
+#out{height:230px}
 #out .l{white-space:pre-wrap;overflow-wrap:anywhere}
-#out .c{color:var(--cyan)}
-#out .c::before{content:"❯ ";color:var(--mag)}
-#out .o{color:#9fb0c3}
-#out .x{color:var(--ink);font-family:"IBM Plex Sans KR",sans-serif;font-size:13px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line)}
-#out .e{color:var(--red);font-family:"IBM Plex Sans KR",sans-serif;font-size:13px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--red)}
-#out b{color:var(--lime);font-weight:600}
-#out code,.lesson code,.cheat code{color:var(--cyan);background:rgba(0,229,255,.08);padding:0 4px;border-radius:3px}
-.prompt{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:#04060a}
-.prompt span{color:var(--mag);font:800 14px "JetBrains Mono","IBM Plex Sans KR",monospace}
-.prompt input{flex:1;background:transparent;border:none;outline:none;color:var(--cyan);font-size:16px;caret-color:var(--lime)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
-.chips button{font-size:11px;padding:3px 7px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
-.chips button:hover{color:var(--cyan);border-color:var(--cyan)}
-#side{display:flex;flex-direction:column;gap:16px}
-.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg2)}
-.tabs button{flex:1;padding:10px 6px;border:none;background:transparent;color:var(--muted);font:600 13px "JetBrains Mono","IBM Plex Sans KR",monospace;cursor:pointer;border-bottom:2px solid transparent}
-.tabs button.on{color:var(--cyan);border-bottom-color:var(--cyan)}
-.pane{padding:16px}
-.lesson h2{margin:0;font:800 20px/1.2 "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--ink)}
-.lesson .kicker{font:600 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag)}
-.steps{display:flex;gap:4px;margin:10px 0 14px}
-.steps i{flex:1;height:4px;border-radius:2px;background:#1f2a3a}
-.steps i.d{background:var(--lime)}.steps i.c{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
-.say{font-size:16px;line-height:1.65;margin:0 0 14px}
-.say b{color:var(--lime);font-weight:600}
-.q{font-size:16px;font-weight:600;margin:0 0 10px}
-.choice{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;font:15px/1.45 "IBM Plex Sans KR",sans-serif;min-height:44px}
-.choice:hover:not([disabled]){border-color:var(--cyan)}
-.choice .k{font:800 12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted);margin-right:8px}
-.choice.right{border-color:var(--lime);background:rgba(182,255,59,.08)}
-.choice.wrong{border-color:var(--red);background:rgba(255,77,109,.08)}
-.choice[disabled]{cursor:default}
-.why{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--bg2);border-left:3px solid var(--lime)}
-.why.no{border-left-color:var(--red)}
-.why b{color:var(--lime)}
-.goal{padding:12px;border:1px dashed var(--cyan);border-radius:8px;font-size:15px;margin:0 0 10px}
-.goal .tg{font:800 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan);display:block;margin-bottom:4px}
-.goal.ok{border-style:solid;border-color:var(--lime);background:rgba(182,255,59,.06)}
-.goal.ok .tg{color:var(--lime)}
-.hint{font-size:13px;color:var(--muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.key{margin:12px 0;padding:14px;border-radius:8px;background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(255,43,214,.1));border:1px solid rgba(0,229,255,.35);font:600 15px/1.5 "JetBrains Mono","IBM Plex Sans KR",monospace}
-.key small{display:block;font:600 11px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--mag);margin-bottom:4px}
-.card{padding:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+#out .c{color:var(--ink)}
+#out .c::before{content:"❯ ";color:var(--accent)}
+#out .o{color:var(--muted)}
+#out .x{color:var(--ink2);font-family:var(--sans);font-size:14px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--line-strong)}
+#out .e{color:var(--bad);font-family:var(--sans);font-size:14px;margin:2px 0 10px;padding-left:10px;border-left:2px solid var(--bad)}
+#out b{color:var(--ok);font-weight:600}
+.prompt{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--code-bg)}
+.prompt span{color:var(--accent);font:600 14px var(--mono)}
+.prompt input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);font:16px var(--mono);caret-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}
+.chips button{font:12px var(--mono);padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.chips button:hover{color:var(--accent);border-color:var(--accent)}
 .card .sit{font-size:17px;font-weight:600;margin:6px 0 12px}
-.card input{width:100%;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:#04060a;color:var(--cyan);font-size:16px}
-.boxes{display:flex;gap:10px;font:12px "JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--muted);margin-bottom:10px}
+.card input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:16px var(--mono)}
+.card input:focus{outline:none;border-color:var(--accent)}
+.boxes{display:flex;gap:12px;font-size:13px;color:var(--muted);margin-bottom:10px}
 .boxes b{color:var(--ink)}
-.cheat table{width:100%;border-collapse:collapse;font-size:13px}
-.cheat td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-.cheat td:first-child{white-space:nowrap;font-family:"JetBrains Mono","IBM Plex Sans KR",monospace;color:var(--cyan);font-size:12px}
-.cheat .mn{color:var(--lime);font-weight:600}
-.cheat .an{color:var(--muted);font-size:12px}
-.note{font-size:12px;color:var(--muted);margin-top:12px}
-.prompt.inl{border:1px solid var(--line);border-radius:6px;margin-top:10px}
+.cheat td:first-child{white-space:nowrap;font-family:var(--mono);color:var(--accent);font-size:12.5px}
+.cheat .mn{color:var(--ink);font-weight:600}
+.prompt.inl{border:1px solid var(--line);border-radius:10px;margin-top:10px}
 @media(max-width:600px){#gwrap{height:42vh;min-height:240px}}
 @media(prefers-reduced-motion:reduce){.tag,.headtag{transition:none}.node.pop circle{animation:none}}
 </style>
@@ -123,10 +74,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding-blo
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>git<span>//</span>회로도</h1>
+        <h1>git<span> / </span>회로도</h1>
         <p class="sub">커밋 그래프 놀이터 · 개념 지도에서 하나 고르고, 예측하고, 직접 쳐 보기 <a id="hubLink" href="../../../" style="color:var(--mag)" hidden>← 허브</a></p>
       </div>
-      <div id="saveInfo" class="mono">저장 상태 확인 중…</div>
+      <div id="saveInfo">저장 상태 확인 중…</div>
     </div>
     <p class="rule">외울 건 딱 하나: <b>git 명령의 숨은 주어는 언제나 HEAD(지금 내가 선 곳)</b>. <code>merge X</code> = X를 <b>여기로</b> 끌어온다. <code>rebase X</code> = 나를 <b>X 위로</b> 옮긴다. 움직이는 건 항상 내 쪽.</p>
     <div id="mapWrap"><svg id="map" viewBox="0 0 1000 200" role="img" aria-label="git 개념 지도"></svg></div>
@@ -435,7 +386,7 @@ function checkCard(v){
 }
 
 // ================= 그리기 =================
-const LANE = ['#00e5ff','#ff2bd6','#b6ff3b','#9d7bff','#ffb020','#ff7a45'];
+const LANE = ['var(--l1)','var(--l2)','var(--l3)','var(--l4)','var(--l5)','var(--l6)'];
 const lc = l => LANE[l%LANE.length];
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seen = new Set(); const tagEls = {}; let headEl = null;
@@ -452,18 +403,18 @@ function renderGraph(){
   svg.setAttribute('width',W); svg.setAttribute('height',H);
   let g=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   for (const c of list) for (const p of c.parents){
-    const a=P(c.id), b=P(p), dead=!reach.has(c.id), col=dead?'#2e3a4d':lc(c.parents[0]===p?c.lane:S.commits[p].lane);
+    const a=P(c.id), b=P(p), dead=!reach.has(c.id), col=dead?'var(--line-strong)':lc(c.parents[0]===p?c.lane:S.commits[p].lane);
     const d = a.y===b.y ? `M${b.x},${b.y}L${a.x},${a.y}` : `M${b.x},${b.y}C${b.x+DX*.65},${b.y} ${a.x-DX*.65},${a.y} ${a.x},${a.y}`;
-    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="5 6"':`filter="url(#glow)"`} opacity="${dead?.9:.85}"/>`;
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" ${dead?'stroke-dasharray="5 6"':``} opacity="${dead?.9:.85}"/>`;
   }
   const hc=headCommit();
   for (const c of list){
-    const {x,y}=P(c.id), dead=!reach.has(c.id), col=dead?'#3a475b':lc(c.lane), isNew=!seen.has(c.id);
+    const {x,y}=P(c.id), dead=!reach.has(c.id), col=dead?'var(--line-strong)':lc(c.lane), isNew=!seen.has(c.id);
     g+=`<g class="node${isNew&&seen.size?' pop':''}" data-id="${c.id}"><title>${esc(c.msg)}${c.copyOf?' (복사본)':''}</title>`;
-    g+=`<circle cx="${x}" cy="${y}" r="14" fill="${dead?'#06080c':col}" stroke="${col}" stroke-width="3" ${dead?'stroke-dasharray="4 3"':'filter="url(#glow)"'}/>`;
-    if (c.parents.length>1) g+=`<circle cx="${x}" cy="${y}" r="5" fill="#06080c"/>`;
-    if (c.id===hc) g+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#ffb020" stroke-width="1.5" stroke-dasharray="3 3"/>`;
-    g+=`<text x="${x}" y="${y-27}" text-anchor="middle" font-size="11" font-family="JetBrains Mono,IBM Plex Sans KR,monospace" fill="${dead?'#3a475b':'#7a8ba0'}">${c.id.slice(0,4)}${c.copyOf?'′':''}</text></g>`;
+    g+=`<circle cx="${x}" cy="${y}" r="14" fill="${dead?'var(--surface)':col}" stroke="${col}" stroke-width="2.5" ${dead?'stroke-dasharray="4 3"':''}/>`;
+    if (c.parents.length>1) g+=`<circle cx="${x}" cy="${y}" r="5" fill="var(--surface)"/>`;
+    if (c.id===hc) g+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="var(--head)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    g+=`<text x="${x}" y="${y-27}" text-anchor="middle" font-size="11" font-family="JetBrains Mono,Pretendard Variable,monospace" fill="${dead?'var(--line-strong)':'var(--muted)'}">${c.id.slice(0,4)}${c.copyOf?'′':''}</text></g>`;
     seen.add(c.id);
   }
   svg.innerHTML=g;
@@ -474,7 +425,7 @@ function renderGraph(){
   for (const name of names){
     const id=S.branches[name], {x,y}=P(id); const k=stack[id]=(stack[id]||0);
     let el=tagEls[name]; if(!el){ el=document.createElement('div'); el.className='tag'; el.style.left=x+'px'; el.style.top=(y+24)+'px'; stage.appendChild(el); tagEls[name]=el; }
-    el.textContent=name; el.style.background=lc(S.commits[id].lane); el.style.color='#04070b';
+    el.textContent=name; el.style.background=lc(S.commits[id].lane); el.style.color='var(--on-lane)';
     el.classList.toggle('cur', S.head.type==='branch'&&S.head.name===name);
     el.style.left=x+'px'; el.style.top=(y+24+k*24)+'px'; stack[id]=k+1;
   }
@@ -498,15 +449,15 @@ function renderTerm(){
 function renderMap(){
   const svg=document.getElementById('map');
   let g='';
-  for (const [a,b] of EDGES){ const [x1,y1]=MAP[a],[x2,y2]=MAP[b]; const lit=progress[a]?.done; g+=`<path d="M${x1+62},${y1}C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2-62},${y2}" fill="none" stroke="${lit?'#b6ff3b':'#24324a'}" stroke-width="2" ${lit?'':'stroke-dasharray="4 4"'}/>`; }
+  for (const [a,b] of EDGES){ const [x1,y1]=MAP[a],[x2,y2]=MAP[b]; const lit=progress[a]?.done; g+=`<path d="M${x1+62},${y1}C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2-62},${y2}" fill="none" stroke="${lit?'var(--ok)':'var(--line-strong)'}" stroke-width="2" ${lit?'':'stroke-dasharray="4 4"'}/>`; }
   const next = LESSONS.find(l=>!progress[l.id]?.done)?.id;
   for (const les of LESSONS){
     const [x,y]=MAP[les.id], done=progress[les.id]?.done, cur=L.id===les.id, rec=!cur&&les.id===next;
-    const st = done?'#b6ff3b':cur?'#00e5ff':rec?'#ff2bd6':'#2a3850';
+    const st = done?'var(--ok)':cur?'var(--accent)':rec?'var(--accent)':'var(--line-strong)';
     g+=`<g class="mnode" data-id="${les.id}" tabindex="0" role="button" aria-label="레슨 ${les.n} ${les.title}">`;
-    g+=`<rect x="${x-62}" y="${y-24}" width="124" height="48" rx="8" fill="${cur?'rgba(0,229,255,.12)':'#0b0f16'}" stroke="${st}" stroke-width="${cur||rec?2:1.5}" ${cur?'filter="url(#mglow)"':''}/>`;
-    g+=`<text x="${x}" y="${y-5}" text-anchor="middle" font-family="JetBrains Mono,IBM Plex Sans KR,monospace" font-size="11" fill="${st==='#2a3850'?'#7a8ba0':st}">${done?'✓ ':''}${String(les.n).padStart(2,'0')}${rec?' ▸ 추천':''}</text>`;
-    g+=`<text x="${x}" y="${y+14}" text-anchor="middle" font-family="IBM Plex Sans KR,sans-serif" font-size="14" font-weight="600" fill="#d9e6f2">${les.title}</text></g>`;
+    g+=`<rect x="${x-62}" y="${y-24}" width="124" height="48" rx="8" fill="${cur?'var(--accent-soft)':'var(--surface)'}" stroke="${st}" stroke-width="${cur||rec?2:1.5}" ${cur?'':''}/>`;
+    g+=`<text x="${x}" y="${y-5}" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-size="11" fill="${st==='var(--line-strong)'?'var(--muted)':st}">${done?'✓ ':''}${String(les.n).padStart(2,'0')}${rec?' ▸ 추천':''}</text>`;
+    g+=`<text x="${x}" y="${y+14}" text-anchor="middle" font-family="Pretendard Variable,sans-serif" font-size="14" font-weight="600" fill="var(--ink)">${les.title}</text></g>`;
   }
   svg.innerHTML=`<defs><filter id="mglow"><feGaussianBlur stdDeviation="3"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g;
   svg.querySelectorAll('.mnode').forEach(n=>{ n.onclick=()=>startLesson(n.dataset.id); n.onkeydown=e=>{ if(e.key==='Enter') startLesson(n.dataset.id); }; });
@@ -542,7 +493,7 @@ function lessonHTML(){
   let body='';
   if (!st){
     const nx=LESSONS[LESSONS.indexOf(les)+1];
-    body=`<p class="say">레슨 완료! 이 한 줄만 기억하세요.</p><div class="key"><small>// 핵심 한 줄</small>${esc(les.key)}</div>
+    body=`<p class="say">레슨 완료! 이 한 줄만 기억하세요.</p><div class="key"><small>핵심 한 줄</small>${esc(les.key)}</div>
       <div class="row">${nx?`<button class="btn go" data-go="${nx.id}">다음: ${nx.n} · ${nx.title} ▸</button>`:'<span class="hint">모든 레슨을 끝냈어요. 암기 카드로 복습해 보세요.</span>'}<button class="btn" data-go="${les.id}">다시 하기</button></div>`;
   } else if (st.say){
     body=`<p class="say">${st.say}</p><button class="btn go" id="next">다음 ▸</button>`;
@@ -555,7 +506,7 @@ function lessonHTML(){
     } else body+=`<p class="hint">먼저 골라 보세요. 틀려도 그게 기록돼서 나중에 복습 재료가 돼요.</p>`;
   } else if (st.goal){
     const ok=L.answered==='ok';
-    body=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'✓ 성공':'// 미션: 터미널에 직접 입력'}</span>${esc(st.goal)}</div>`+
+    body=`<div class="goal ${ok?'ok':''}"><span class="tg">${ok?'✓ 성공':'미션: 터미널에 직접 입력'}</span>${esc(st.goal)}</div>`+
       (ok?`<button class="btn go" id="next">다음 ▸</button>`:`<div class="prompt inl"><span>❯</span><input id="lessonCmd" placeholder="여기나 아래 터미널에 입력" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="row"><button class="btn" id="hintBtn" data-h="${esc(st.hint)}">힌트 보기</button></div>`);
   }
   return `<div class="lesson"><div class="kicker">레슨 ${les.n} / ${LESSONS.length}</div><h2>${les.title}</h2><div class="steps">${dots}</div>${body}</div>`;
@@ -565,7 +516,7 @@ function cardHTML(){
   if (!card) card=pickCard();
   const cnt=[0,0,0,0]; CARDS.forEach(c=>cnt[(cardStat[c.id]||{box:0}).box]++);
   let h=`<div class="boxes"><span>처음 <b>${cnt[0]}</b></span><span>헷갈림 <b>${cnt[1]}</b></span><span>앎 <b>${cnt[2]}</b></span><span>완벽 <b>${cnt[3]}</b></span></div>`;
-  h+=`<div class="card"><div class="kicker mono" style="color:var(--mag);font-size:12px">// 이럴 땐 뭐라고 칠까?</div><div class="sit">${esc(card.sit)}</div>`;
+  h+=`<div class="card"><div class="kicker">이럴 땐 뭐라고 칠까?</div><div class="sit">${esc(card.sit)}</div>`;
   if (!cardResult) h+=`<input id="cardIn" placeholder="git …" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="btn go" id="cardOk">확인</button><span class="hint">틀린 카드는 더 자주 나와요.</span></div>`;
   else h+=`<div class="why ${cardResult.ok?'':'no'}">${cardResult.ok?'<b>정답!</b>':'<b style="color:var(--red)">다시 보기</b>'} 내 입력: <code>${esc(cardResult.v)}</code><br>정답: <code>${esc(card.show)}</code><br>암기: <b>${esc(card.mn)}</b></div><button class="btn go" id="cardNext">다음 카드 ▸</button>`;
   return h+`</div>`;
@@ -584,7 +535,7 @@ function cheatHTML(){
     ['HEAD~1','한 칸 거슬러','~2 = 두 칸'],
     ['log / status','역사 / 지금 위치','헷갈리면 일단 status'],
   ];
-  return `<div class="cheat"><div class="key"><small>// 문장 공식</small>git [동사] [대상] → 주어는 언제나 HEAD</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="mn">${esc(r[1])}</span><div class="an">${esc(r[2])}</div></td></tr>`).join('')}</table>
+  return `<div class="cheat"><div class="key"><small>문장 공식</small>git [동사] [대상] → 주어는 언제나 HEAD</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="mn">${esc(r[1])}</span><div class="an">${esc(r[2])}</div></td></tr>`).join('')}</table>
   <p class="note">이 놀이터엔 실제 파일, 스테이징(git add), 원격 저장소(push/pull), 충돌이 없어요. 오직 그래프와 이름표만 봐요.</p></div>`;
 }
 
