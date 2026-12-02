@@ -165,8 +165,33 @@ const DATA = {id:'home', name:'HOME', kids:[
       {id:"portfolio-3", name:"CAPM", one:"베타만큼만 보상받는다", pre:["베타", "위험과 수익의 교환"]}
     ]}
   ]},
+  {id:'photo', name:'사진', color:'var(--area-photo)', desc:'찍는 법(촬영)과 다듬는 법(보정). 빛을 숫자로 다루는 일이라 수학과 많이 이어져요.', note:'photo/photo.md', kids:[
+    {id:"shooting", name:"촬영", full:"촬영", status:'wip', desc:"카메라에 빛을 얼마나, 어떻게 담을지. 조리개·셔터·ISO와 각각의 부작용, 측광, 빛, 구도.", note:"photo/shooting/shooting.md", dir:"photo/shooting/", practice:"photo/shooting/practice/", lsKey:"photo-shoot-v1", kids:[
+      {"id": "exposure", "name": "노출", "one": "사진의 밝기 = 센서에 들어온 빛의 양"},
+      {"id": "stop", "name": "스톱", "one": "빛 두 배 = 1스톱", "pre": ["노출"], "x": ["지수와 로그"]},
+      {"id": "aperture", "name": "조리개", "one": "f값 작을수록 구멍이 크다", "pre": ["스톱"]},
+      {"id": "shutter", "name": "셔터 속도", "one": "짧으면 얼리고, 길면 흐른다", "pre": ["스톱"]},
+      {"id": "iso", "name": "ISO", "one": "받은 빛을 키우는 볼륨, 노이즈도 같이", "pre": ["스톱"], "x": ["분산과 표준편차", "큰 수의 법칙"]},
+      {"id": "triangle", "name": "노출 삼각형", "one": "하나 올리면 하나 내려서 갚는다", "pre": ["조리개", "셔터 속도", "ISO"]},
+      {"id": "dof", "name": "피사계 심도", "one": "초점 맞는 두께. 조리개 열수록 얇아진다", "pre": ["조리개"]},
+      {"id": "meter", "name": "측광과 노출 보정", "one": "하얀 건 더하고, 까만 건 빼고", "pre": ["노출"], "x": ["기댓값"]},
+      {"id": "histogram", "name": "히스토그램", "one": "벽에 붙으면 잘린 것", "pre": ["노출"], "x": ["정규분포"]},
+      {"id": "dr", "name": "동적 범위", "one": "한 장에 담을 수 있는 밝기 폭", "pre": ["히스토그램"]},
+      {"id": "focal", "name": "초점거리", "one": "압축은 렌즈가 아니라 거리"},
+      {"id": "light", "name": "빛의 방향과 질", "one": "빛이 클수록 그림자가 순하다"},
+      {"id": "comp", "name": "구도", "one": "삼분할 교차점에 주인공"}
+    ]},
+    {id:"editing", name:"보정", full:"보정", status:'wip', desc:"찍은 사진을 라이트룸식으로 다듬기. 밝기(톤) → 색 → 분위기 순서.", note:"photo/editing/editing.md", dir:"photo/editing/", practice:"photo/editing/practice/", lsKey:"photo-edit-v1", kids:[
+      {"id": "raw", "name": "RAW와 JPEG", "one": "RAW는 굽기 전 반죽, JPEG는 구운 빵", "x": ["동적 범위"]},
+      {"id": "wb", "name": "화이트밸런스", "one": "흰 건 희게. 전구 사진은 온도를 낮춰서", "pre": ["RAW와 JPEG"], "x": ["벡터"]},
+      {"id": "tone", "name": "톤 조정", "one": "노출 → 화이트·블랙 → 하이라이트·섀도", "pre": ["히스토그램"]},
+      {"id": "curve", "name": "톤 커브", "one": "기울기 = 대비", "pre": ["톤 조정"], "x": ["함수"]},
+      {"id": "hsl", "name": "HSL", "one": "색 하나만 골라 바꾸기", "pre": ["화이트밸런스"]},
+      {"id": "grade", "name": "컬러 그레이딩", "one": "그림자 청록 + 하이라이트 주황", "pre": ["톤 커브", "HSL"]}
+    ]}
+  ]},
 ]};
-const AREA_LINKS=[['quant','math'],['quant','economics'],['quant','dev']];
+const AREA_LINKS=[['quant','math'],['quant','economics'],['quant','dev'],['photo','math']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const all={}; (function walk(n,p){ n.parent=p; all[n.id]=n; (n.kids||[]).forEach(k=>walk(k,n)); })(DATA,null);
 // 개념 이름 → 주제. 개념의 pre(먼저 볼 것)와 x(다른 분야 연결)가 다른 주제를 가리키면 주제끼리 점선으로 이어요.
@@ -175,7 +200,7 @@ const TLINKS=[]; { const seen=new Set();
   DATA.kids.forEach(a=>a.kids.forEach(t=>(t.kids||[]).forEach(c=>[...(c.pre||[]),...(c.x||[])].forEach(nm=>{ const o=LOC[nm]; if(!o||o===t.id) return; const k=[t.id,o].sort().join('|'); if(!seen.has(k)){ seen.add(k); TLINKS.push([t.id,o]); } })))); }
 const topicLinks=id=>TLINKS.filter(l=>l.includes(id)).map(l=>l[0]===id?l[1]:l[0]);
 function progressOf(t){ try { const d=JSON.parse(localStorage.getItem(t.lsKey)||'null'); return d?JSON.parse(d.progress||'{}'):{}; } catch(e){ return {}; } }
-let sel='git';
+let sel='git'; { const h0=decodeURIComponent(location.hash.slice(1)); if (all[h0]) sel=h0; }
 const svg=document.getElementById('map'), fig=document.getElementById('fig');
 
 function layout(W,H){
@@ -183,7 +208,11 @@ function layout(W,H){
   if (!narrow){
     // 영역은 네 모서리, 주제는 바깥쪽에 세로로 줄 세우기 (겹치지 않게)
     const cx=W/2, cy=H/2; pos.home=[cx,cy];
-    DATA.kids.forEach((a,i)=>{ const sx=[1,1,-1,-1][i], sy=[-1,1,1,-1][i];
+    DATA.kids.forEach((a,i)=>{
+      if (i>=4){ // 다섯 번째 영역(사진)은 HOME 바로 아래, 주제는 양옆으로
+        const ax=cx, ay=cy+H*.37; pos[a.id]=[ax,ay];
+        a.kids.forEach((t,j)=>{ pos[t.id]=[ax+(j%2?1:-1)*W*.13, ay+Math.floor(j/2)*44]; }); return; }
+      const sx=[1,1,-1,-1][i], sy=[-1,1,1,-1][i];
       const ax=cx+sx*W*.15, ay=cy+sy*H*.25; pos[a.id]=[ax,ay];
       const n=a.kids.length, gap=Math.min(56,H*.11);
       a.kids.forEach((t,j)=>{ pos[t.id]=[ax+sx*W*.21, ay+(j-(n-1)/2)*gap]; });
@@ -222,7 +251,7 @@ function pick(id){ sel=id; draw(); panel(); if (fig.clientWidth<900) document.ge
 function panel(){
   const n=all[sel], p=document.getElementById('panel'); let h='';
   if (n.id==='home'){
-    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>과 <b>확률</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
+    h=`<div class="kick">// 출발점</div><h2>HOME</h2><p>영역 → 주제 → 개념 순서로 뻗어 나가요. 지금 진행 중인 건 <b>git</b>, <b>확률</b>, <b>사진</b>이에요. 점선은 분야를 넘는 연결이에요. 주제를 누르면 이어진 곳이 밝아져요.</p><ul class="list">${DATA.kids.map(a=>`<li><span><span class="t" style="color:${a.color}">${esc(a.name)}</span><br><span class="s">${a.kids.length} 주제</span></span><a class="lk" href="#" data-p="${a.id}">열기 ▸</a></li>`).join('')}</ul>`;
   } else if (!n.parent.parent){
     h=`<div class="kick" style="color:${n.color}">// 영역</div><h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>`;
     h+= n.kids.length ? `<ul class="list">${n.kids.map((t,i)=>`<li><span><span class="t"><a href="#" data-p="${t.id}" style="color:inherit;text-decoration:none">${i+1}. ${esc(t.full||t.name)} ▸</a></span><br><span class="s">${esc(t.desc)}</span></span><span class="tag ${t.status}">${t.status==='wip'?'진행 중':t.status==='done'?'완료':'예정'}</span></li>`).join('')}</ul>` : `<p class="s">첫 주제를 정하면 여기에 생겨요.</p>`;

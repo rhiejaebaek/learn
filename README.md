@@ -20,7 +20,8 @@ learn/
 │       └── practice/index.html   ← 인터랙티브 연습 페이지
 ├── math/               ← 영역: 수학 (probability/ statistics/ calculus/ linear-algebra/)
 ├── economics/          ← 영역: 경제학 (micro/ macro/ finance/)
-└── quant/              ← 영역: 퀀트 (risk-return/ portfolio/ strategy/)
+├── quant/              ← 영역: 퀀트 (risk-return/ portfolio/ strategy/)
+└── photo/              ← 영역: 사진 (shooting/ editing/, 두 실험실이 같이 쓰는 lab.js·lab.css)
 ```
 
 ## 배포
@@ -53,3 +54,5 @@ learn/
 | 퀀트 | [수익과 위험](quant/risk-return/risk-return.md) | 수익률, 변동성, 샤프 비율, 낙폭 | | 예정 |
 | 퀀트 | [전략과 백테스트](quant/strategy/strategy.md) | 엣지, 켈리, 모멘텀, 과최적화 | | 예정 |
 | 퀀트 | [포트폴리오](quant/portfolio/portfolio.md) | 분산투자, 효율적 투자선, 베타 | | 예정 |
+| 사진 | [촬영](photo/shooting/shooting.md) | 노출 삼각형, 심도, 측광, 히스토그램, 빛, 구도 | [실험실](https://learn.rhiejaebaek.xyz/photo/shooting/practice/) | 2026-12-02 |
+| 사진 | [보정](photo/editing/editing.md) | RAW, 화이트밸런스, 톤, 커브, HSL, 컬러 그레이딩 | [실험실](https://learn.rhiejaebaek.xyz/photo/editing/practice/) | 2026-12-02 |
