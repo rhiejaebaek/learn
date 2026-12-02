@@ -1,0 +1,148 @@
+/* learn 공통 디자인 (2026-12 리디자인)
+   방향: 차분함 + Apple · Brilliant · Linear 느낌
+   - 강조색은 하나(--accent). 초록/빨강은 맞음/틀림에만.
+   - 빛 번짐, 스캔라인, 그라데이션 글씨 없음.
+   - 한글은 Pretendard, 고정폭(JetBrains Mono)은 명령어·코드·숫자에만.
+   - 밝은 모드/어두운 모드 둘 다 (기기 설정 따라감).
+   허브, 연습 페이지가 이 파일을 같이 써요. 위키 색은 deploy/wiki/ 에 같은 값으로 맞춰 둠. */
+
+:root{
+  color-scheme:light dark;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,"Pretendard Variable",monospace;
+
+  --bg:#f5f5f7;          /* 페이지 바탕 */
+  --surface:#ffffff;     /* 카드, 패널 */
+  --surface2:#f0f0f3;    /* 버튼, 안쪽 칸 */
+  --code-bg:#f6f6f8;     /* 터미널, 코드 */
+  --line:#e4e4e9;
+  --line-strong:#cfcfd6;
+  --ink:#1d1d1f;
+  --ink2:#3a3a3f;
+  --muted:#6e6e76;
+  --accent:#2f6bea;      /* 하나뿐인 강조색 */
+  --accent-soft:#2f6bea14;
+  --on-accent:#ffffff;
+  --ok:#1a8f4c;   --ok-soft:#1a8f4c14;
+  --bad:#d6334a;  --bad-soft:#d6334a12;
+  --head:#c2710c; --head-soft:#c2710c16;  /* git HEAD, "나" 표시 */
+  /* 분야 색: 작은 점·글자에만 */
+  --area-dev:#4f5bd5; --area-math:#c24a78; --area-econ:#2c8a5a; --area-quant:#b8741a;
+  /* git 브랜치 줄 색 */
+  --l1:#2f6bea; --l2:#c24a78; --l3:#2c8a5a; --l4:#7a5af0; --l5:#b8741a; --l6:#d0573a;
+  --on-lane:#ffffff;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(0,0,0,.05);
+  --r:14px; --r-sm:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0c0d0f; --surface:#141518; --surface2:#1c1d21; --code-bg:#101114;
+    --line:#26272d; --line-strong:#34353c;
+    --ink:#ededf0; --ink2:#c9cad0; --muted:#8b8c95;
+    --accent:#7aa2ff; --accent-soft:#7aa2ff1c; --on-accent:#0c0d0f;
+    --ok:#4cc985; --ok-soft:#4cc9851a; --bad:#ff6b7d; --bad-soft:#ff6b7d17; --head:#f0a640; --head-soft:#f0a6401c;
+    --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55;
+    --l1:#7aa2ff; --l2:#f07fa8; --l3:#5fcf93; --l4:#a993ff; --l5:#e9ad55; --l6:#ff8f6b;
+    --on-lane:#0c0d0f;
+    --shadow:none;
+  }
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0c0d0f; --surface:#141518; --surface2:#1c1d21; --code-bg:#101114;
+  --line:#26272d; --line-strong:#34353c;
+  --ink:#ededf0; --ink2:#c9cad0; --muted:#8b8c95;
+  --accent:#7aa2ff; --accent-soft:#7aa2ff1c; --on-accent:#0c0d0f;
+  --ok:#4cc985; --ok-soft:#4cc9851a; --bad:#ff6b7d; --bad-soft:#ff6b7d17; --head:#f0a640; --head-soft:#f0a6401c;
+  --area-dev:#8f98ff; --area-math:#f07fa8; --area-econ:#5fcf93; --area-quant:#e9ad55;
+  --l1:#7aa2ff; --l2:#f07fa8; --l3:#5fcf93; --l4:#a993ff; --l5:#e9ad55; --l6:#ff8f6b;
+  --on-lane:#0c0d0f;
+  --shadow:none;
+}
+:root[data-theme=light]{color-scheme:light}
+
+/* 예전 이름 → 새 색 (페이지 스크립트 안의 style="color:var(--mag)" 같은 곳이 그대로 동작하게) */
+:root{--cyan:var(--accent);--mag:var(--accent);--lime:var(--ok);--amber:var(--head);--red:var(--bad);--violet:var(--l4);--bg2:var(--surface2);--panel:var(--surface)}
+
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.65 var(--sans);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.mono,code,kbd{font-family:var(--mono);letter-spacing:0}
+button,input,select{font:inherit;letter-spacing:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+
+/* 머리말 */
+header{padding-block:28px 12px}
+h1{margin:0;font:700 clamp(28px,4vw,40px)/1.1 var(--sans);letter-spacing:-.035em;color:var(--ink)}
+h1 span{color:var(--muted);font-weight:500}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.crumbs{font-size:13px;color:var(--muted);margin:0 0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crumbs a{color:var(--muted)}
+.crumbs a:hover{color:var(--ink)}
+
+/* 패널 */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:500;color:var(--muted)}
+.ph .dots{display:none}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;min-height:40px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-size:14px;font-weight:500;text-decoration:none;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--surface2);border-color:var(--line-strong);text-decoration:none}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.go:hover{background:var(--accent);filter:brightness(1.06)}
+.btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn[disabled]{opacity:.45;cursor:default}
+
+/* 탭 = 애플식 세그먼트 */
+.tabs{display:flex;gap:2px;margin:10px 10px 0;padding:3px;border-radius:12px;background:var(--surface2)}
+.tabs button{flex:1;padding:7px 6px;min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:14px;font-weight:500;cursor:pointer}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
+.pane{padding:18px}
+
+/* 레슨 (Brilliant식: 큰 글씨, 넉넉한 선택지) */
+.lesson h2{margin:2px 0 0;font:700 22px/1.3 var(--sans);letter-spacing:-.025em;color:var(--ink)}
+.kicker,.lesson .kicker{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0}
+.steps{display:flex;gap:4px;margin:12px 0 16px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.d{background:var(--accent)}
+.steps i.c{background:var(--accent);opacity:.45;box-shadow:none}
+.say{font-size:17px;line-height:1.7;margin:0 0 16px;color:var(--ink)}
+.say b,.why b{color:inherit;font-weight:700}
+.q{font-size:17px;font-weight:600;margin:0 0 12px}
+.choice{display:block;width:100%;text-align:left;margin:0 0 8px;padding:13px 16px;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-size:15px;line-height:1.45;transition:border-color .15s,background .15s}
+.choice:hover:not([disabled]){border-color:var(--accent);background:var(--accent-soft)}
+.choice .k{flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--surface2);font:600 12px var(--mono);color:var(--muted);margin:0 10px 0 0;vertical-align:1px}
+.choice.right{border-color:var(--ok);background:var(--ok-soft)}
+.choice.right .k{background:var(--ok);color:var(--surface)}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.choice.wrong .k{background:var(--bad);color:var(--surface)}
+.choice[disabled]{cursor:default}
+.why{margin:12px 0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.6;background:var(--ok-soft);color:var(--ink);border:0}
+.why>b:first-child{color:var(--ok)}
+.why.no{background:var(--bad-soft)}
+.why.no>b:first-child{color:var(--bad)}
+.goal{padding:14px;border:1px solid var(--line);border-radius:12px;font-size:15px;margin:0 0 10px;background:var(--surface2)}
+.goal .tg{font-size:12px;font-weight:600;color:var(--accent);display:block;margin-bottom:4px}
+.goal.ok{border-color:var(--ok);background:var(--ok-soft)}
+.goal.ok .tg{color:var(--ok)}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.key{margin:14px 0;padding:14px 16px;border-radius:12px;background:var(--accent-soft);border:0;font-size:15px;font-weight:500;line-height:1.55}
+.key small{display:block;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+code{font-size:.88em;color:var(--ink);background:var(--surface2);padding:1px 6px;border-radius:6px}
+
+/* 암기 카드, 치트시트 */
+.card{padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface2)}
+.cheat table{width:100%;border-collapse:collapse;font-size:14px}
+.cheat td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cheat .an{color:var(--muted);font-size:12px}
+
+/* 개념 지도 띠 */
+#mapWrap{overflow-x:auto;margin-top:14px;padding-bottom:4px;scrollbar-width:thin}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
