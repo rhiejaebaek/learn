@@ -26,7 +26,7 @@ export const defaultContentPageLayout: PageLayout = {
   left: [
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),
-    Component.Search(),
+    Component.Flex({ components: [{ Component: Component.Search(), grow: true }, { Component: Component.Darkmode() }] }),
     Component.Explorer({
       // 폴더 이름을 한국어로 보여 주기 (이 함수는 브라우저로 그대로 복사돼서, 바깥 변수를 쓰면 안 돼요)
       mapFn: (node) => {
@@ -52,7 +52,7 @@ export const defaultListPageLayout: PageLayout = {
   left: [
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),
-    Component.Search(),
+    Component.Flex({ components: [{ Component: Component.Search(), grow: true }, { Component: Component.Darkmode() }] }),
     Component.Explorer({
       // 폴더 이름을 한국어로 보여 주기 (이 함수는 브라우저로 그대로 복사돼서, 바깥 변수를 쓰면 안 돼요)
       mapFn: (node) => {

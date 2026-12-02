@@ -2,21 +2,33 @@
 import { QuartzConfig } from "./quartz/cfg"
 import * as Plugin from "./quartz/plugins"
 
-const neon = {
-  light: "#06080c", // 바탕
-  lightgray: "#1c2635", // 선, 테두리
-  gray: "#7a8ba0", // 흐린 글씨
-  darkgray: "#d9e6f2", // 본문
-  dark: "#ffffff", // 제목
-  secondary: "#00e5ff", // 링크
-  tertiary: "#ff2bd6", // 강조, 마우스 올렸을 때
-  highlight: "rgba(0, 229, 255, 0.08)",
-  textHighlight: "#ffb02055",
+// 허브·연습 페이지(assets/calm.css)와 같은 색. 강조색은 파랑 하나.
+const lightMode = {
+  light: "#fbfbfc", // 바탕
+  lightgray: "#e4e4e9", // 선, 테두리
+  gray: "#6e6e76", // 흐린 글씨
+  darkgray: "#3a3a3f", // 본문
+  dark: "#1d1d1f", // 제목
+  secondary: "#2f6bea", // 링크, 강조
+  tertiary: "#1f4fc0", // 마우스 올렸을 때
+  highlight: "rgba(47, 107, 234, 0.08)",
+  textHighlight: "rgba(255, 214, 10, 0.35)",
+}
+const darkMode = {
+  light: "#0c0d0f",
+  lightgray: "#26272d",
+  gray: "#8b8c95",
+  darkgray: "#c9cad0",
+  dark: "#ededf0",
+  secondary: "#7aa2ff",
+  tertiary: "#a8c1ff",
+  highlight: "rgba(122, 162, 255, 0.10)",
+  textHighlight: "rgba(240, 166, 64, 0.25)",
 }
 
 const config: QuartzConfig = {
   configuration: {
-    pageTitle: "learn // 위키",
+    pageTitle: "learn 위키",
     pageTitleSuffix: " · learn",
     enableSPA: true,
     enablePopovers: true,
@@ -26,18 +38,19 @@ const config: QuartzConfig = {
     ignorePatterns: [".obsidian", ".trash", "deploy", ".github", "**/practice/**", "README.md"],
     defaultDateType: "modified",
     theme: {
-      fontOrigin: "googleFonts",
+      // 글꼴 파일은 deploy/build.sh 가 각 페이지 <head>에 넣어요 (Pretendard는 Google Fonts에 없어서)
+      fontOrigin: "local",
       cdnCaching: true,
-      typography: { header: "JetBrains Mono", body: "IBM Plex Sans KR", code: "JetBrains Mono" },
-      // 늘 어두운 사이버펑크 화면 (밝은 모드도 같은 색)
-      colors: { lightMode: neon, darkMode: neon },
+      typography: { header: "Pretendard Variable", body: "Pretendard Variable", code: "JetBrains Mono" },
+      // 기기 설정 따라 밝은/어두운 모드
+      colors: { lightMode, darkMode },
     },
   },
   plugins: {
     transformers: [
       Plugin.FrontMatter(),
       Plugin.CreatedModifiedDate({ priority: ["frontmatter", "git", "filesystem"] }),
-      Plugin.SyntaxHighlighting({ theme: { light: "github-dark", dark: "github-dark" }, keepBackground: false }),
+      Plugin.SyntaxHighlighting({ theme: { light: "github-light", dark: "github-dark" }, keepBackground: false }),
       Plugin.ObsidianFlavoredMarkdown({ enableInHtmlEmbed: false }),
       Plugin.GitHubFlavoredMarkdown(),
       Plugin.TableOfContents(),
